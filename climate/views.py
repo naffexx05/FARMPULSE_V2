@@ -76,7 +76,42 @@ def climate_dashboard(request):
         forecast_insights = analyze_forecast_dry_spells(forecasts)
         recent_observations = list(active_station.observations.order_by('-date')[:7])
 
-    # Query records for active district
+    # Query records for active district (guard against unseeded empty DB)
+    if active_district is None:
+        empty_risk = {
+            'level': 'Insufficient Data',
+            'score': None,
+            'badge_class': 'fp-badge-medium',
+            'explanation': 'No climate districts are loaded yet. Run seed_climate and seed_stations.',
+            'is_insufficient': True,
+        }
+        context = {
+            'districts': districts,
+            'active_district': None,
+            'sources': sources,
+            'stations': stations,
+            'active_station': active_station,
+            'forecasts': [],
+            'forecast_insights': forecast_insights,
+            'recent_observations': [],
+            'risk': {
+                'rainfall': empty_risk,
+                'dry_spell': empty_risk,
+                'heat': empty_risk,
+                'composite': empty_risk,
+                'metadata': {'total_months_evaluated': 0, 'years_range': 'None', 'is_synthetic': False},
+            },
+            'ten_year_prediction': {'has_data': False, 'years_count': 0, 'station_name': '', 'recommendation': ''},
+            'wet_months_summary': [],
+            'mean_annual_rain': 0.0,
+            'avg_heat_days': 0.0,
+            'chart_rainfall_json': json.dumps({'annual': {'labels': [], 'rainfall': [], 'mean_benchmark': 0, 'drought_flags': []}, 'seasonal_cycle': {'labels': [], 'historical': [], 'outlook': [], 'scenario': []}}),
+            'chart_temp_json': json.dumps({'annual_trends': {'labels': [], 'max': [], 'mean': [], 'min': []}, 'monthly_profile': {'labels': [], 'max': [], 'mean': [], 'min': []}}),
+            'chart_heat_json': json.dumps({'labels': [], 'heat_days': [], 'average_benchmark': 0}),
+            'active_nav': 'climate',
+        }
+        return render(request, 'climate/dashboard.html', context)
+
     hist_records = list(active_district.climate_records.filter(record_type='historical').order_by('year', 'month'))
     outlook_records = list(active_district.climate_records.filter(record_type='outlook').order_by('year', 'month'))
     scenario_records = list(active_district.climate_records.filter(record_type='scenario').order_by('year', 'month'))

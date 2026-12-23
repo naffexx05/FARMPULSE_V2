@@ -262,3 +262,12 @@ class WeatherStationAndForecastTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 302)
         self.assertIn('district=lilongwe', response.url)
+
+
+class ClimateEmptyDatabaseTests(TestCase):
+    def test_dashboard_handles_empty_database_gracefully(self):
+        User.objects.create_user(username='freshuser', password='password123')
+        self.client.login(username='freshuser', password='password123')
+        response = self.client.get(reverse('climate:dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Climate Data Not Seeded Yet')

@@ -120,14 +120,20 @@ def planner_input(request):
 
         selected_crop_objs = list(Crop.objects.filter(slug__in=selected_slugs))
 
-        plans_data = calculate_plan_allocations(
-            farm=farm,
-            total_land_ha=land_input,
-            seasonal_budget_mwk=budget_input,
-            available_labour=labour_input,
-            selected_crops=selected_crop_objs,
-            district_slug=active_district_slug,
-        )
+        if not selected_crop_objs:
+            selected_crop_objs = list(all_crops[:4])
+
+        if selected_crop_objs:
+            plans_data = calculate_plan_allocations(
+                farm=farm,
+                total_land_ha=land_input,
+                seasonal_budget_mwk=budget_input,
+                available_labour=labour_input,
+                selected_crops=selected_crop_objs,
+                district_slug=active_district_slug,
+            )
+        else:
+            messages.warning(request, "No crops are loaded in the database yet. Run seed_demo to populate crop benchmarks.")
 
     crops_benchmarks = {}
     for c in all_crops:

@@ -274,6 +274,9 @@ def calculate_plan_allocations(
         if not selected_crops:
             selected_crops = list(Crop.objects.all()[:2])
 
+    if not selected_crops:
+        return None
+
     climate_outlook = _get_climate_outlook_for_district(resolved_district)
     benchmarks = {c.slug: get_crop_benchmarks(c, farm, resolved_district, climate_outlook=climate_outlook) for c in selected_crops}
 
