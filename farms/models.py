@@ -1,3 +1,5 @@
+from decimal import Decimal
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -11,10 +13,31 @@ class Crop(models.Model):
         ('vegetable', 'Vegetable'),
         ('other', 'Other'),
     ]
+    DROUGHT_TOLERANCE_CHOICES = [
+        ('low', 'Low (High Moisture Need)'),
+        ('medium', 'Moderate'),
+        ('high', 'High (Drought Tolerant)'),
+    ]
 
     name = models.CharField(max_length=80, unique=True)
     slug = models.SlugField(max_length=80, unique=True)
+    chichewa_name = models.CharField(
+        max_length=80, blank=True,
+        help_text="Local Chichewa crop name for Mlimi AI & USSD.",
+    )
+    tumbuka_name = models.CharField(
+        max_length=80, blank=True,
+        help_text="Local Tumbuka crop name for Northern Region USSD.",
+    )
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='other')
+    drought_tolerance = models.CharField(
+        max_length=10, choices=DROUGHT_TOLERANCE_CHOICES, default='medium',
+    )
+    standard_bag_kg = models.PositiveSmallIntegerField(
+        default=50,
+        validators=[MinValueValidator(1)],
+        help_text="Standard market bag weight in kg.",
+    )
 
     scientific_name = models.CharField(max_length=120, blank=True)
     typical_cycle_days = models.PositiveIntegerField(
@@ -32,6 +55,8 @@ class Crop(models.Model):
 
     def __str__(self):
         return self.name
+
+
 class Farm(models.Model):
     """A farmer's farm — current facts about land, resources, and preferences."""
 
@@ -58,6 +83,14 @@ class Farm(models.Model):
         related_name='farms',
     )
     name = models.CharField(max_length=120)
+    district = models.ForeignKey(
+        'climate.District',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='farms',
+        help_text="Normalized agro-ecological district for climate & market lookups.",
+    )
     location_description = models.CharField(
         max_length=200,
         help_text="e.g. Lilongwe District, Central Region",
@@ -67,10 +100,12 @@ class Farm(models.Model):
 
     total_land_ha = models.DecimalField(
         max_digits=7, decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
         help_text="Total land the farm owns, in hectares.",
     )
     cultivated_land_ha = models.DecimalField(
         max_digits=7, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
         help_text="Land actually cultivated this season, if different from total.",
     )
 
@@ -80,10 +115,16 @@ class Farm(models.Model):
     water_notes = models.TextField(blank=True)
 
     soil_type = models.CharField(max_length=20, choices=SOIL_CHOICES, default='unknown')
+    soil_ph = models.DecimalField(
+        max_digits=3, decimal_places=1, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('3.0')), MaxValueValidator(Decimal('9.5'))],
+        help_text="Measured topsoil pH (optimal for maize: 5.8–7.0).",
+    )
     soil_notes = models.TextField(blank=True)
 
     seasonal_budget_mwk = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
         help_text="Available budget in Malawian Kwacha for the season.",
     )
     available_labour_persons = models.PositiveSmallIntegerField(
@@ -104,7 +145,7 @@ class Farm(models.Model):
         return self.name
 
     def clean(self):
-        """Basic sanity check: cultivated cannot exceed total."""
+        """Sanity check: cultivated cannot exceed total."""
         from django.core.exceptions import ValidationError
         if (
             self.cultivated_land_ha is not None
@@ -114,6 +155,8 @@ class Farm(models.Model):
             raise ValidationError({
                 'cultivated_land_ha': 'Cultivated land cannot exceed total land.'
             })
+
+
 class Season(models.Model):
     """A growing season on a farm — a container for one or more plantings."""
 
@@ -149,6 +192,7 @@ class Planting(models.Model):
 
     area_ha = models.DecimalField(
         max_digits=7, decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
         help_text="Land allocated to this crop, in hectares.",
     )
     planting_date = models.DateField(null=True, blank=True)
@@ -156,18 +200,22 @@ class Planting(models.Model):
 
     yield_kg = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
         help_text="Actual harvested weight. Leave blank if unknown.",
     )
     production_cost_mwk = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
         help_text="Total observed cost for this planting, in MWK.",
     )
     selling_price_mwk_per_kg = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
         help_text="Average price received per kg, if known.",
     )
     revenue_mwk = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.00'))],
         help_text="Actual total revenue received. Not necessarily yield × price.",
     )
     notes = models.TextField(blank=True)
@@ -190,9 +238,23 @@ class Planting(models.Model):
 
     def clean(self):
         from django.core.exceptions import ValidationError
+        from django.db.models import Sum
         errors = {}
         if self.planting_date and self.harvest_date and self.harvest_date < self.planting_date:
             errors['harvest_date'] = 'Harvest date must be on or after planting date.'
+        if self.season_id and self.area_ha is not None:
+            other_area = (
+                Planting.objects.filter(season_id=self.season_id)
+                .exclude(pk=self.pk)
+                .aggregate(total=Sum('area_ha'))['total']
+                or Decimal('0.00')
+            )
+            farm_limit = self.season.farm.total_land_ha
+            if farm_limit is not None and (other_area + self.area_ha) > farm_limit:
+                errors['area_ha'] = (
+                    f"Total planted area ({other_area + self.area_ha} ha) exceeds "
+                    f"{self.season.farm.name}'s total land ({farm_limit} ha)."
+                )
         if errors:
             raise ValidationError(errors)
 

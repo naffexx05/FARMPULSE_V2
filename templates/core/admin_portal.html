@@ -24,12 +24,16 @@
         insurance exposure across Malawi.
       </p>
     </div>
-    <div class="flex items-center gap-3 z-10">
-      <a href="/admin/" target="_blank" class="fp-btn-secondary text-xs flex items-center gap-2">
-        <i data-lucide="lock" class="w-4 h-4 text-emerald-400"></i> Django Central Admin
+    <div class="flex items-center gap-2.5 flex-wrap z-10">
+      <button type="button" onclick="openModal('create-farmer-modal')"
+        class="fp-btn-primary text-xs flex items-center gap-1.5">
+        <i data-lucide="user-plus" class="w-4 h-4"></i> Onboard Farmer
+      </button>
+      <a href="?export=csv" class="fp-btn-secondary text-xs flex items-center gap-1.5">
+        <i data-lucide="download" class="w-4 h-4 text-leaf"></i> Export CSV
       </a>
-      <a href="#broadcast-section" class="fp-btn-primary text-xs flex items-center gap-2">
-        <i data-lucide="send" class="w-4 h-4"></i> Dispatch District SMS
+      <a href="#broadcast-section" class="fp-btn-ghost text-xs flex items-center gap-1.5">
+        <i data-lucide="send" class="w-4 h-4 text-amber-400"></i> Broadcast SMS
       </a>
     </div>
   </div>
@@ -46,7 +50,8 @@
       </div>
       <div class="text-2xl font-bold font-display text-cream">{{ total_farmers }} Farmers</div>
       <div class="text-xs text-muted flex items-center gap-1.5">
-        <span class="text-leaf font-semibold">{{ total_farms }} farming parcels</span> across 12 districts
+        <span class="text-leaf font-semibold">{{ total_farms }} farming parcels</span>
+        across {{ active_districts_count }} district{{ active_districts_count|pluralize }}
       </div>
     </div>
 
@@ -94,6 +99,46 @@
     </div>
   </div>
 
+  <!-- Inclusion & Impact Strip (Women & Youth Reach) -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-forest-900 border border-white/5 rounded-xl p-4 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] text-muted uppercase tracking-wider font-semibold">Women Smallholders</div>
+        <div class="text-xl font-bold font-display text-cream mt-0.5">{{ female_count }} <span
+            class="text-xs font-mono text-emerald-400">({{ female_pct }}%)</span></div>
+        <div class="text-[10px] text-muted">of {{ gender_recorded_count }} profile{{ gender_recorded_count|pluralize }}
+          with gender recorded</div>
+      </div>
+      <div class="w-9 h-9 rounded-lg bg-emerald-400/10 text-emerald-400 flex items-center justify-center shrink-0">
+        <i data-lucide="user-check" class="w-4 h-4"></i>
+      </div>
+    </div>
+    <div class="bg-forest-900 border border-white/5 rounded-xl p-4 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] text-muted uppercase tracking-wider font-semibold">Youth Farmers (15–29)</div>
+        <div class="text-xl font-bold font-display text-cream mt-0.5">{{ youth_count }} <span
+            class="text-xs font-mono text-sky-400">({{ youth_pct }}%)</span></div>
+        <div class="text-[10px] text-muted">of {{ age_recorded_count }} profile{{ age_recorded_count|pluralize }} with
+          age group recorded</div>
+      </div>
+      <div class="w-9 h-9 rounded-lg bg-sky-400/10 text-sky-400 flex items-center justify-center shrink-0">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+      </div>
+    </div>
+    <div class="bg-forest-900 border border-white/5 rounded-xl p-4 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] text-muted uppercase tracking-wider font-semibold">Average Canopy NDVI</div>
+        <div class="text-xl font-bold font-display text-cream mt-0.5">
+          {% if total_parcels %}{{ avg_ndvi }}{% else %}—{% endif %}
+        </div>
+        <div class="text-[10px] text-muted">across {{ total_parcels }} mapped parcel{{ total_parcels|pluralize }}</div>
+      </div>
+      <div class="w-9 h-9 rounded-lg bg-leaf/10 text-leaf flex items-center justify-center shrink-0">
+        <i data-lucide="satellite" class="w-4 h-4"></i>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content Layout (Table + Aside) -->
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -108,9 +153,10 @@
             <p class="text-xs text-muted">Complete ledger of verified farmers, regional locations, satellite NDVI, and
               insurance coverage.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-muted">Filter Region:</span>
-            <select id="regionFilter" onchange="filterFarmers()" class="fp-input !py-1 !px-2 text-xs w-36">
+          <div class="flex items-center gap-2 flex-wrap">
+            <input type="search" id="farmerSearch" oninput="filterFarmers()" placeholder="Search name, phone, farm..."
+              class="fp-input !py-1.5 !px-3 text-xs w-44">
+            <select id="regionFilter" onchange="filterFarmers()" class="fp-input !py-1.5 !px-2 text-xs w-36">
               <option value="all">All Malawi</option>
               <option value="North">Northern Region</option>
               <option value="Central">Central Region</option>
@@ -130,13 +176,22 @@
                 <th class="py-3 px-3">Dominant Crops</th>
                 <th class="py-3 px-3">Sentinel NDVI</th>
                 <th class="py-3 px-3">Policy Status</th>
+                <th class="py-3 px-3 text-right">Manage</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/5">
               {% for f in farmers_data %}
-              <tr class="hover:bg-white/[0.02] transition-colors farmer-row" data-district="{{ f.district }}">
+              <tr class="hover:bg-white/[0.02] transition-colors farmer-row" data-district="{{ f.district }}"
+                data-region="{{ f.region }}"
+                data-search="{{ f.user.get_full_name|default:f.user.username|lower }} {{ f.user.username|lower }} {{ f.phone|lower }} {{ f.farm.name|lower }} {{ f.district|lower }}">
                 <td class="py-3 px-3">
-                  <div class="font-semibold text-cream">{{ f.user.get_full_name|default:f.user.username }}</div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-semibold text-cream">{{ f.user.get_full_name|default:f.user.username }}</span>
+                    {% if not f.user.is_active %}
+                    <span
+                      class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/20 text-rose-400">Suspended</span>
+                    {% endif %}
+                  </div>
                   <div class="text-[11px] text-muted flex items-center gap-1">
                     <i data-lucide="map-pin" class="w-3 h-3 text-leaf"></i> {{ f.district }} &middot; {{ f.phone }}
                   </div>
@@ -151,8 +206,9 @@
                 <td class="py-3 px-3">
                   <div class="flex flex-wrap gap-1">
                     {% for c in f.crops %}
-                    <span class="px-1.5 py-0.5 rounded bg-forest-950 text-[10px] text-muted border border-white/5">{{
-                      c.name }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-forest-950 text-[10px] text-muted border border-white/5">
+                      {{ c.name }}
+                    </span>
                     {% empty %}
                     <span class="text-muted">—</span>
                     {% endfor %}
@@ -188,10 +244,45 @@
                   <span class="text-muted">Uninsured</span>
                   {% endif %}
                 </td>
+                <td class="py-3 px-3 text-right">
+                  <div class="inline-flex items-center gap-1">
+                    <button type="button" onclick="openEditFarmerModal({
+                              farmId: '{{ f.farm.pk }}',
+                              firstName: '{{ f.user.first_name|escapejs }}',
+                              lastName: '{{ f.user.last_name|escapejs }}',
+                              username: '{{ f.user.username|escapejs }}',
+                              phone: '{{ f.phone|escapejs }}',
+                              district: '{{ f.district|escapejs }}',
+                              gender: '{{ f.gender|escapejs }}',
+                              ageGroup: '{{ f.age_group|escapejs }}',
+                              farmName: '{{ f.farm.name|escapejs }}',
+                              landHa: '{{ f.farm.total_land_ha }}',
+                              soilType: '{{ f.farm.soil_type|escapejs }}',
+                              irrigationType: '{{ f.farm.irrigation_type|escapejs }}'
+                            })" class="fp-btn-ghost !px-2 !py-1 text-[11px]" title="Edit Farmer &amp; Farm">
+                      <i data-lucide="pencil" class="w-3 h-3 text-leaf"></i>
+                    </button>
+                    <button type="button"
+                      onclick="openSmsModal('{{ f.user.pk }}', '{{ f.user.get_full_name|default:f.user.username|escapejs }}')"
+                      class="fp-btn-ghost !px-2 !py-1 text-[11px]" title="Send Direct SMS">
+                      <i data-lucide="message-square" class="w-3 h-3 text-sky-400"></i>
+                    </button>
+                    <form method="POST" action="{% url 'admin_portal' %}" class="inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="toggle_farmer_status">
+                      <input type="hidden" name="user_id" value="{{ f.user.pk }}">
+                      <button type="submit" class="fp-btn-ghost !px-2 !py-1 text-[11px]"
+                        title="{% if f.user.is_active %}Suspend Farmer{% else %}Activate Farmer{% endif %}">
+                        <i data-lucide="{% if f.user.is_active %}user-x{% else %}user-check{% endif %}"
+                          class="w-3 h-3 {% if f.user.is_active %}text-amber-400{% else %}text-emerald-400{% endif %}"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
               </tr>
               {% empty %}
               <tr>
-                <td colspan="6" class="py-6 text-center text-muted">No registered farmers found.</td>
+                <td colspan="7" class="py-6 text-center text-muted">No registered farmers found.</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -213,7 +304,7 @@
               <span class="text-leaf font-semibold">{{ crop.total_ha|floatformat:1 }} ha planted</span>
             </div>
             <div class="w-full bg-forest-800 rounded-full h-1.5 overflow-hidden">
-              <div class="bg-leaf h-1.5 rounded-full" style="width: {{ crop.total_ha|default:10 }}%;"></div>
+              <div class="bg-leaf h-1.5 rounded-full" style="width: {{ crop.pct_of_top }}%;"></div>
             </div>
             <div class="flex items-center justify-between text-[11px] text-muted">
               <span>{{ crop.plantings_count }} harvest records</span>
@@ -290,35 +381,24 @@
         </div>
 
         <div class="space-y-2.5 text-xs">
-          <!-- Balaka -->
-          <div class="p-3 rounded-xl bg-forest-950 border border-amber-400/20 space-y-1">
-            <div class="flex items-center justify-between font-semibold">
-              <span class="text-cream">Balaka (Shire Valley)</span>
-              <span class="px-2 py-0.5 rounded text-[10px] bg-amber-400/15 text-amber-400">Trigger Active</span>
+          {% for item in climate_radar %}
+          <div class="p-3 rounded-xl bg-forest-950 border {{ item.border_class }} space-y-1">
+            <div class="flex items-center justify-between gap-2 font-semibold">
+              <span class="text-cream truncate">
+                {{ item.district }}
+                <span class="text-muted font-normal">({{ item.region }})</span>
+              </span>
+              <span class="px-2 py-0.5 rounded text-[10px] shrink-0 {{ item.badge_class }}">
+                {{ item.badge_label }}
+              </span>
             </div>
-            <div class="text-[11px] text-muted">15 consecutive dry days detected. Parametric micro-insurance automatic
-              payout queued.</div>
+            <div class="text-[11px] text-muted">{{ item.summary }}</div>
           </div>
-
-          <!-- Kasungu -->
-          <div class="p-3 rounded-xl bg-forest-950 border border-white/5 space-y-1">
-            <div class="flex items-center justify-between font-semibold">
-              <span class="text-cream">Kasungu Central</span>
-              <span class="px-2 py-0.5 rounded text-[10px] bg-sky-400/15 text-sky-400">Watch Phase</span>
-            </div>
-            <div class="text-[11px] text-muted">8 consecutive dry days. Soil moisture index at 19.2% (moderate stress).
-            </div>
+          {% empty %}
+          <div class="p-3 rounded-xl bg-forest-950 border border-white/5 text-[11px] text-muted">
+            No district climate records synced yet. Visit Weather &amp; Rainfall to acquire 10-year station data.
           </div>
-
-          <!-- Mzuzu -->
-          <div class="p-3 rounded-xl bg-forest-950 border border-white/5 space-y-1">
-            <div class="flex items-center justify-between font-semibold">
-              <span class="text-cream">Mzuzu (Northern Highlands)</span>
-              <span class="px-2 py-0.5 rounded text-[10px] bg-leaf/15 text-leaf">Optimal (NDVI 0.72)</span>
-            </div>
-            <div class="text-[11px] text-muted">Adequate rainfall distribution (142mm this month). Favorable legume
-              vegetative growth.</div>
-          </div>
+          {% endfor %}
         </div>
       </div>
 
@@ -326,7 +406,7 @@
       <div class="bg-forest-900 border border-white/5 rounded-2xl p-6 space-y-3">
         <h3 class="text-sm font-display font-bold text-cream">Governance &amp; Operations Links</h3>
         <div class="space-y-1.5 text-xs">
-          <a href="/admin/" target="_blank"
+          <a href="/admin/" target="_blank" rel="noopener noreferrer"
             class="flex items-center justify-between p-2.5 rounded-lg bg-forest-950 hover:bg-forest-800 text-cream transition-colors border border-white/5">
             <span class="flex items-center gap-2">
               <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-400"></i> Django Database Admin
@@ -356,9 +436,257 @@
 
 </div>
 
+<!-- ═══ MODAL: ONBOARD NEW FARMER ═══ -->
+<div id="create-farmer-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4"
+  onclick="if(event.target===this) closeModal('create-farmer-modal')">
+  <div class="fp-card border border-white/15 max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+    <div class="flex items-center justify-between border-b border-white/10 pb-3">
+      <h3 class="font-display text-lg font-bold text-cream flex items-center gap-2">
+        <i data-lucide="user-plus" class="w-5 h-5 text-leaf"></i> Onboard New Smallholder Farmer
+      </h3>
+      <button type="button" onclick="closeModal('create-farmer-modal')" class="fp-btn-ghost !p-1.5">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form method="POST" action="{% url 'admin_portal' %}" class="space-y-3 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_farmer">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">First Name</label>
+          <input type="text" name="first_name" required class="fp-input" placeholder="e.g. Grace">
+        </div>
+        <div>
+          <label class="fp-label">Last Name</label>
+          <input type="text" name="last_name" required class="fp-input" placeholder="e.g. Banda">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">Username</label>
+          <input type="text" name="username" required class="fp-input" placeholder="e.g. grace_banda">
+        </div>
+        <div>
+          <label class="fp-label">Phone (WhatsApp / SMS)</label>
+          <input type="text" name="phone_number" class="fp-input" placeholder="+265 99 ...">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">District</label>
+          <select name="district_name" class="fp-input">
+            {% for d in districts_list %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="fp-label">Gender / Age Group</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <select name="gender" class="fp-input">
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="other">Other</option>
+            </select>
+            <select name="age_group" class="fp-input">
+              <option value="youth_15_29">Youth (15–29)</option>
+              <option value="adult_30_plus">Adult (30+)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="fp-label">Farm Name</label>
+          <input type="text" name="farm_name" required class="fp-input" placeholder="e.g. Limodzi Garden">
+        </div>
+        <div>
+          <label class="fp-label">Land (ha)</label>
+          <input type="number" name="total_land_ha" step="0.1" min="0.1" value="1.5" required class="fp-input">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">Soil Type</label>
+          <select name="soil_type" class="fp-input">
+            <option value="loam">Loam</option>
+            <option value="clay">Clay</option>
+            <option value="sandy">Sandy</option>
+            <option value="silt">Silt</option>
+          </select>
+        </div>
+        <div>
+          <label class="fp-label">Irrigation</label>
+          <select name="irrigation_type" class="fp-input">
+            <option value="rainfed">Rain-fed</option>
+            <option value="borehole">Borehole</option>
+            <option value="river">River / Stream</option>
+            <option value="drip">Drip Irrigation</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+        <button type="button" onclick="closeModal('create-farmer-modal')" class="fp-btn-ghost text-xs">Cancel</button>
+        <button type="submit" class="fp-btn-primary text-xs">Register Farmer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ MODAL: EDIT FARMER & FARM ═══ -->
+<div id="edit-farmer-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4"
+  onclick="if(event.target===this) closeModal('edit-farmer-modal')">
+  <div class="fp-card border border-white/15 max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4">
+    <div class="flex items-center justify-between border-b border-white/10 pb-3">
+      <h3 class="font-display text-lg font-bold text-cream flex items-center gap-2">
+        <i data-lucide="pencil" class="w-4 h-4 text-leaf"></i> Edit Farmer: <span id="edit-username-label"></span>
+      </h3>
+      <button type="button" onclick="closeModal('edit-farmer-modal')" class="fp-btn-ghost !p-1.5">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form method="POST" action="{% url 'admin_portal' %}" class="space-y-3 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="edit_farmer">
+      <input type="hidden" name="farm_id" id="edit-farm-id">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">First Name</label>
+          <input type="text" name="first_name" id="edit-first-name" class="fp-input">
+        </div>
+        <div>
+          <label class="fp-label">Last Name</label>
+          <input type="text" name="last_name" id="edit-last-name" class="fp-input">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">Phone</label>
+          <input type="text" name="phone_number" id="edit-phone" class="fp-input">
+        </div>
+        <div>
+          <label class="fp-label">District</label>
+          <select name="district_name" id="edit-district" class="fp-input">
+            {% for d in districts_list %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">Gender</label>
+          <select name="gender" id="edit-gender" class="fp-input">
+            <option value="">Unspecified</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="fp-label">Age Group</label>
+          <select name="age_group" id="edit-age-group" class="fp-input">
+            <option value="">Unspecified</option>
+            <option value="youth_15_29">Youth (15–29)</option>
+            <option value="adult_30_plus">Adult (30+)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label class="fp-label">Farm Name</label>
+          <input type="text" name="farm_name" id="edit-farm-name" class="fp-input">
+        </div>
+        <div>
+          <label class="fp-label">Land (ha)</label>
+          <input type="number" name="total_land_ha" id="edit-land-ha" step="0.01" min="0.1" class="fp-input">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="fp-label">Soil Type</label>
+          <select name="soil_type" id="edit-soil-type" class="fp-input">
+            <option value="unknown">Unknown</option>
+            <option value="loam">Loam</option>
+            <option value="clay">Clay</option>
+            <option value="sandy">Sandy</option>
+            <option value="silt">Silt</option>
+          </select>
+        </div>
+        <div>
+          <label class="fp-label">Irrigation</label>
+          <select name="irrigation_type" id="edit-irrigation-type" class="fp-input">
+            <option value="rainfed">Rain-fed</option>
+            <option value="borehole">Borehole</option>
+            <option value="river">River / Stream</option>
+            <option value="canal">Canal</option>
+            <option value="drip">Drip Irrigation</option>
+            <option value="mixed">Mixed</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+        <button type="button" onclick="closeModal('edit-farmer-modal')" class="fp-btn-ghost text-xs">Cancel</button>
+        <button type="submit" class="fp-btn-primary text-xs">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ MODAL: DIRECT FARMER SMS ═══ -->
+<div id="sms-farmer-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center p-4"
+  onclick="if(event.target===this) closeModal('sms-farmer-modal')">
+  <div class="fp-card border border-white/15 max-w-md w-full p-6 space-y-4">
+    <div class="flex items-center justify-between border-b border-white/10 pb-3">
+      <h3 class="font-display text-base font-bold text-cream">Send Direct SMS to <span id="sms-farmer-name"
+          class="text-leaf"></span></h3>
+      <button type="button" onclick="closeModal('sms-farmer-modal')" class="fp-btn-ghost !p-1.5">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <form method="POST" action="{% url 'admin_portal' %}" class="space-y-3 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="send_farmer_sms">
+      <input type="hidden" name="user_id" id="sms-user-id">
+      <textarea name="message" rows="3" required class="fp-input w-full"
+        placeholder="Type extension advisory in Chichewa or English..."></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeModal('sms-farmer-modal')" class="fp-btn-ghost text-xs">Cancel</button>
+        <button type="submit" class="fp-btn-primary text-xs">Send SMS</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
+  function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+  function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+  function openEditFarmerModal(data) {
+    document.getElementById('edit-farm-id').value = data.farmId;
+    document.getElementById('edit-username-label').textContent = data.username;
+    document.getElementById('edit-first-name').value = data.firstName;
+    document.getElementById('edit-last-name').value = data.lastName;
+    document.getElementById('edit-phone').value = data.phone === '—' ? '' : data.phone;
+    document.getElementById('edit-district').value = data.district;
+    document.getElementById('edit-gender').value = data.gender;
+    document.getElementById('edit-age-group').value = data.ageGroup;
+    document.getElementById('edit-farm-name').value = data.farmName;
+    document.getElementById('edit-land-ha').value = data.landHa;
+    document.getElementById('edit-soil-type').value = data.soilType;
+    document.getElementById('edit-irrigation-type').value = data.irrigationType;
+    openModal('edit-farmer-modal');
+  }
+
+  function openSmsModal(userId, name) {
+    document.getElementById('sms-user-id').value = userId;
+    document.getElementById('sms-farmer-name').textContent = name;
+    openModal('sms-farmer-modal');
+  }
+
   function filterFarmers() {
     const filter = document.getElementById('regionFilter').value;
+    const query = (document.getElementById('farmerSearch')?.value || '').trim().toLowerCase();
     const rows = document.querySelectorAll('.farmer-row');
 
     const northDistricts = ['Mzuzu', 'Karonga', 'Rumphi', 'Mzimba'];
@@ -367,17 +695,15 @@
 
     rows.forEach(row => {
       const district = row.getAttribute('data-district');
-      if (filter === 'all') {
-        row.style.display = '';
-      } else if (filter === 'North' && northDistricts.includes(district)) {
-        row.style.display = '';
-      } else if (filter === 'Central' && centralDistricts.includes(district)) {
-        row.style.display = '';
-      } else if (filter === 'South' && southDistricts.includes(district)) {
-        row.style.display = '';
-      } else {
-        row.style.display = 'none';
-      }
+      const region = row.getAttribute('data-region') || '';
+      const searchStr = row.getAttribute('data-search') || '';
+      const regionMatch =
+        filter === 'all' ||
+        (filter === 'North' && (region === 'northern' || northDistricts.includes(district))) ||
+        (filter === 'Central' && (region === 'central' || centralDistricts.includes(district))) ||
+        (filter === 'South' && (region === 'southern' || southDistricts.includes(district)));
+      const searchMatch = !query || searchStr.includes(query);
+      row.style.display = (regionMatch && searchMatch) ? '' : 'none';
     });
   }
 </script>

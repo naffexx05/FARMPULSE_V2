@@ -1,2 +1,1 @@
-web: python manage.py migrate && python seed_miriam_chiphaka.py && gunicorn config.wsgi:application --log-file -
-
+web: python manage.py migrate --noinput && gunicorn config.wsgi:application --workers 2 --timeout 60 --log-file -

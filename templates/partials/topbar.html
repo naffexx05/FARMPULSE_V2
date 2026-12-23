@@ -1,37 +1,58 @@
 <header class="sticky top-0 z-30 bg-forest-900/70 backdrop-blur-xl border-b border-white/5">
-  <div class="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 lg:px-8 h-16">
+  <div class="flex items-center gap-2 sm:gap-3 md:gap-4 px-3 sm:px-6 lg:px-8 h-16">
 
     <!-- Mobile menu trigger -->
     <button
-      class="lg:hidden fp-btn-ghost !px-2.5 !py-2"
+      class="lg:hidden fp-btn-ghost !px-2.5 !py-2 shrink-0"
       onclick="openSidebar()"
       aria-label="Open menu"
     >
       <i data-lucide="menu" class="w-5 h-5"></i>
     </button>
 
-    <!-- Global Search -->
-    <form method="get" action="{% url 'search_global' %}" class="relative flex-1 max-w-md">
-      <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cream/40"></i>
-      <input
-        type="search"
-        name="q"
-        value="{{ request.GET.q|default:'' }}"
-        placeholder="Search crops, plans, plantings, districts…"
-        class="fp-input pl-9 w-full"
-        aria-label="Search"
+    <!-- Desktop sidebar rail toggle -->
+    <button
+      type="button"
+      class="hidden lg:inline-flex fp-btn-ghost !px-2.5 !py-2 shrink-0"
+      onclick="toggleSidebarCollapse()"
+      title="Collapse / expand sidebar (Ctrl+B)"
+      aria-label="Toggle sidebar"
+    >
+      <i data-lucide="panel-left" class="w-4 h-4 text-cream/80"></i>
+    </button>
+
+    <!-- Global Search + Quick-Jump -->
+    <form method="get" action="{% url 'search_global' %}" class="relative flex-1 min-w-0 max-w-md flex items-center gap-2">
+      <div class="relative flex-1 min-w-0">
+        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cream/40"></i>
+        <input
+          type="search"
+          name="q"
+          value="{{ request.GET.q|default:'' }}"
+          placeholder="Search crops, plans, districts…"
+          class="fp-input pl-9 w-full"
+          aria-label="Search"
+        >
+      </div>
+      <button
+        type="button"
+        onclick="openCommandPalette()"
+        class="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-white/10 text-[10px] font-mono text-cream/60 hover:text-leaf hover:border-leaf/40 transition-colors shrink-0"
+        title="Quick Jump Palette (Ctrl+K)"
       >
+        <i data-lucide="command" class="w-3 h-3"></i> K
+      </button>
     </form>
 
     <!-- Malawi Live Clock -->
-    <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/8 text-[11px] font-mono text-cream/60" title="Malawi Standard Time (UTC+2)">
+    <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/8 text-[11px] font-mono text-cream/60 shrink-0" title="Malawi Standard Time (UTC+2)">
       <i data-lucide="clock" class="w-3 h-3 text-cream/40"></i>
       <span id="malawi-clock" class="font-medium text-cream/70 tabular-nums">--:--</span>
       <span class="text-[9px] text-cream/35 uppercase tracking-wider">MST</span>
     </div>
 
     <!-- Live Network Sync Telemetry Pill -->
-    <div id="network-telemetry-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-leaf/15 text-leaf border-leaf/30">
+    <div id="network-telemetry-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all bg-leaf/15 text-leaf border-leaf/30 shrink-0">
       <span class="w-1.5 h-1.5 rounded-full bg-leaf animate-pulse"></span>
       <span class="hidden md:inline">Live Connected</span>
       <span class="text-[10px] text-cream/60 hidden lg:inline">AMIS/DCCMS</span>
@@ -41,7 +62,7 @@
     <button
       type="button"
       id="theme-toggle-btn"
-      class="fp-btn-ghost !px-2.5 !py-2 text-xs flex items-center gap-1.5"
+      class="fp-btn-ghost !px-2 sm:!px-2.5 !py-2 text-xs flex items-center gap-1.5 shrink-0"
       title="Toggle Sunlight Field Mode (Direct Sun Contrast)"
       aria-label="Toggle Sunlight Field Mode"
     >
@@ -53,7 +74,7 @@
     <button
       type="button"
       id="sound-toggle-btn"
-      class="fp-btn-ghost !px-2.5 !py-2 text-xs hidden sm:flex items-center"
+      class="fp-btn-ghost !px-2.5 !py-2 text-xs hidden sm:flex items-center shrink-0"
       title="Toggle Micro-Audio Feedback"
       aria-label="Toggle Sound"
     >
@@ -61,60 +82,50 @@
     </button>
 
     <!-- Demo indicator -->
-    <span class="fp-demo-pill hidden xl:inline-flex">
+    <span class="fp-demo-pill hidden xl:inline-flex shrink-0">
       <i data-lucide="flask-conical" class="w-3 h-3"></i> Demo data
     </span>
 
     <!-- Notifications Drawer Trigger -->
-    <div class="relative" id="notifications-wrapper">
+    <div class="relative shrink-0" id="notifications-wrapper">
       <button
         type="button"
-        class="fp-btn-ghost !px-2.5 !py-2 relative"
+        class="fp-btn-ghost !px-2 sm:!px-2.5 !py-2 relative"
         aria-label="Notifications"
         onclick="toggleNotificationsMenu()"
         id="notifications-button"
       >
         <i data-lucide="bell" class="w-5 h-5"></i>
-        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+        {% if nav_alerts_count %}<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>{% endif %}
       </button>
 
       <!-- Notifications Menu -->
       <div
         id="notifications-menu"
-        class="hidden absolute right-0 mt-2 w-80 rounded-xl bg-forest-800 border border-white/10 shadow-xl overflow-hidden z-50 text-xs"
+        class="hidden absolute right-0 mt-2 w-[calc(100vw-2rem)] sm:w-80 max-w-sm rounded-xl bg-forest-800 border border-white/10 shadow-xl overflow-hidden z-50 text-xs"
       >
         <div class="px-4 py-3 border-b border-white/5 flex items-center justify-between">
           <span class="font-bold text-cream">Agricultural Notifications</span>
-          <span class="text-[10px] bg-leaf/20 text-leaf px-1.5 py-0.5 rounded font-semibold">3 New</span>
+          <span class="text-[10px] bg-leaf/20 text-leaf px-1.5 py-0.5 rounded font-semibold">{{ nav_alerts_count }} {% if nav_alerts_count == 1 %}Alert{% else %}Alerts{% endif %}</span>
         </div>
         <div class="divide-y divide-white/5 max-h-72 overflow-y-auto">
+          {% for alert in nav_alerts %}
           <div class="p-3 hover:bg-white/5 transition-colors space-y-1">
-            <div class="flex items-center gap-1.5 text-amber-400 font-semibold">
-              <i data-lucide="sun" class="w-3.5 h-3.5"></i> High Heat Risk Advisory
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-1.5 font-semibold {% if 'Drought' in alert.alert_type or 'Warning' in alert.alert_type %}text-amber-400{% elif 'Market' in alert.alert_type %}text-leaf{% else %}text-water{% endif %}">
+                <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> {{ alert.alert_type }}
+              </span>
+              <span class="text-[10px] text-muted">{% if alert.recipient %}Direct{% else %}{{ alert.target_district }}{% endif %}</span>
             </div>
-            <p class="text-cream/80 text-[11px]">
-              Lilongwe expects 4 consecutive days above 32°C. Ensure adequate mulching and moisture conservation.
-            </p>
-            <span class="text-[10px] text-muted">2 hours ago</span>
+            <p class="text-cream/80 text-[11px]">{{ alert.message|truncatechars:180 }}</p>
+            <span class="text-[10px] text-muted">{{ alert.created_at|timesince }} ago</span>
           </div>
-          <div class="p-3 hover:bg-white/5 transition-colors space-y-1">
-            <div class="flex items-center gap-1.5 text-leaf font-semibold">
-              <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Market Price Spike
-            </div>
-            <p class="text-cream/80 text-[11px]">
-              Soybeans wholesale benchmark rose to MWK 820/kg (+8.5%) in Central Region depots.
-            </p>
-            <span class="text-[10px] text-muted">Yesterday</span>
+          {% empty %}
+          <div class="p-4 text-center space-y-1">
+            <p class="text-cream/70 text-[11px] font-medium">No active DADO advisories yet.</p>
+            <p class="text-[10px] text-muted">District broadcasts and direct extension SMS messages will appear here.</p>
           </div>
-          <div class="p-3 hover:bg-white/5 transition-colors space-y-1">
-            <div class="flex items-center gap-1.5 text-water font-semibold">
-              <i data-lucide="cloud-rain" class="w-3.5 h-3.5"></i> Seasonal Rainfall Outlook
-            </div>
-            <p class="text-cream/80 text-[11px]">
-              DCCMS 2024/25 seasonal outlook published. Normal-to-above-normal rainfall anticipated.
-            </p>
-            <span class="text-[10px] text-muted">3 days ago</span>
-          </div>
+          {% endfor %}
         </div>
         <div class="p-2 border-t border-white/5 text-center bg-forest-900/40">
           <a href="{% url 'climate:dashboard' %}" class="text-[11px] text-leaf hover:underline">
@@ -173,7 +184,7 @@
           <a href="{% url 'admin_portal' %}" class="block px-4 py-2.5 text-cream hover:bg-white/5 font-semibold text-amber-400">
             <i data-lucide="shield-alert" class="w-3.5 h-3.5 inline mr-1.5"></i> DADO Extension Portal
           </a>
-          <a href="/admin/" target="_blank" class="block px-4 py-2.5 text-cream hover:bg-white/5">
+          <a href="/admin/" target="_blank" rel="noopener noreferrer" class="block px-4 py-2.5 text-cream hover:bg-white/5">
             <i data-lucide="database" class="w-3.5 h-3.5 inline mr-1.5 text-emerald-400"></i> Central Django Admin
           </a>
           <a href="{% url 'home' %}?view_as=farmer" class="block px-4 py-2.5 text-cream hover:bg-white/5">
@@ -192,9 +203,12 @@
           <i data-lucide="settings" class="w-3.5 h-3.5 inline mr-1.5 text-muted"></i> Settings &amp; Units
         </a>
         <div class="border-t border-white/5">
-          <a href="{% url 'accounts:logout' %}" class="block px-4 py-2.5 text-risk-high hover:bg-white/5 font-semibold">
-            <i data-lucide="log-out" class="w-3.5 h-3.5 inline mr-1.5"></i> Log out
-          </a>
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="w-full text-left block px-4 py-2.5 text-risk-high hover:bg-white/5 font-semibold">
+              <i data-lucide="log-out" class="w-3.5 h-3.5 inline mr-1.5"></i> Log out
+            </button>
+          </form>
         </div>
       </div>
     </div>

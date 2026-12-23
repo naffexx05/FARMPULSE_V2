@@ -73,15 +73,21 @@ html.theme-sunlight .fp-nav-category {
 }
 
 /* Sidebar Nested Sub-Links */
-html.theme-sunlight #sidebar .pl-7 a {
+html.theme-sunlight #sidebar .pl-7 a,
+html.theme-sunlight #sidebar .pl-10 a {
   color: #64748B !important;
 }
-html.theme-sunlight #sidebar .pl-7 a:hover {
+
+html.theme-sunlight #sidebar .pl-7 a:hover,
+html.theme-sunlight #sidebar .pl-10 a:hover {
   color: #0F172A !important;
   background-color: #F1F5F9 !important;
 }
+
 html.theme-sunlight #sidebar .pl-7 a.text-leaf,
-html.theme-sunlight #sidebar .pl-7 a.font-bold {
+html.theme-sunlight #sidebar .pl-7 a.font-bold,
+html.theme-sunlight #sidebar .pl-10 a.text-leaf,
+html.theme-sunlight #sidebar .pl-10 a.font-bold {
   color: #15803D !important;
   background-color: #DCFCE7 !important;
   font-weight: 700 !important;
@@ -164,7 +170,7 @@ html.theme-sunlight div.fp-hero-banner {
 html.theme-sunlight .fp-hero-banner .fp-hero-animated,
 html.theme-sunlight .fp-hero-banner .bg-gradient-to-r,
 html.theme-sunlight .fp-hero-banner .mix-blend-overlay,
-html.theme-sunlight .fp-hero-banner > div.absolute {
+html.theme-sunlight .fp-hero-banner>div.absolute {
   display: none !important;
 }
 
@@ -257,26 +263,90 @@ html.theme-sunlight .fp-hero-banner .border-amber-400\/40 i {
   stroke: #92400E !important;
 }
 
-/* 6. Tailwind Background Classes Override */
+/* 6. Tailwind Background Classes Override (including /opacity variants) */
 html.theme-sunlight .bg-forest-950,
+html.theme-sunlight [class*="bg-forest-950/"],
 html.theme-sunlight .bg-forest-900,
+html.theme-sunlight [class*="bg-forest-900/"],
 html.theme-sunlight .bg-forest-850,
-html.theme-sunlight .bg-forest-800 {
+html.theme-sunlight [class*="bg-forest-850/"],
+html.theme-sunlight .bg-forest-800,
+html.theme-sunlight [class*="bg-forest-800/"] {
   background: #FFFFFF !important;
   background-image: none !important;
   border-color: #E2E8F0 !important;
   color: #0F172A !important;
 }
 
-html.theme-sunlight .bg-forest-700,
-html.theme-sunlight .bg-forest-700\/40,
-html.theme-sunlight .bg-forest-700\/50,
-html.theme-sunlight .bg-forest-700\/60,
-html.theme-sunlight .bg-forest-700\/80 {
+/* Nested cards inside cards get a crisp soft slate surface for depth */
+html.theme-sunlight .fp-card [class*="bg-forest-900/"],
+html.theme-sunlight .fp-glass [class*="bg-forest-900/"],
+html.theme-sunlight .fp-card [class*="bg-forest-800/"],
+html.theme-sunlight .fp-glass [class*="bg-forest-800/"],
+html.theme-sunlight label[class*="bg-forest-800/"],
+html.theme-sunlight .fp-crop-card {
   background: #F8FAFC !important;
   background-image: none !important;
   border-color: #E2E8F0 !important;
   color: #0F172A !important;
+}
+
+html.theme-sunlight label[class*="bg-forest-800/"]:hover,
+html.theme-sunlight .fp-crop-card:hover {
+  background: #F1F5F9 !important;
+  border-color: #16A34A !important;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.08) !important;
+}
+
+/* Selected crop card in Sunlight mode */
+html.theme-sunlight label[class*="bg-forest-800/"]:has(input:checked),
+html.theme-sunlight .fp-crop-card:has(input:checked) {
+  background: #F0FDF4 !important;
+  border-color: #16A34A !important;
+  box-shadow: 0 0 0 1px #16A34A, 0 6px 18px rgba(22, 163, 74, 0.12) !important;
+}
+
+html.theme-sunlight label[class*="bg-forest-800/"] [class*="bg-forest-900/"],
+html.theme-sunlight .fp-crop-card [class*="bg-forest-900/"] {
+  background: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+}
+
+html.theme-sunlight aside#sidebar [class*="bg-forest-800"],
+html.theme-sunlight aside#sidebar [class*="bg-forest-900"] {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+}
+
+html.theme-sunlight .bg-forest-700,
+html.theme-sunlight [class*="bg-forest-700/"] {
+  background: #F8FAFC !important;
+  background-image: none !important;
+  border-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+/* High-contrast crop suitability pill text & border in Sunlight mode */
+html.theme-sunlight .fp-crop-card .bg-emerald-500\/20 {
+  background-color: #DCFCE7 !important;
+  color: #166534 !important;
+  border-color: #86EFAC !important;
+}
+
+html.theme-sunlight .fp-crop-card .bg-amber-500\/20 {
+  background-color: #FEF3C7 !important;
+  color: #92400E !important;
+  border-color: #FCD34D !important;
+}
+
+html.theme-sunlight .fp-crop-card .bg-rose-500\/20 {
+  background-color: #FEE2E2 !important;
+  color: #991B1B !important;
+  border-color: #FCA5A5 !important;
+}
+
+html.theme-sunlight .fp-score-bar-track {
+  background: #E2E8F0 !important;
 }
 
 /* 7. Typography */
@@ -294,14 +364,11 @@ html.theme-sunlight .text-cream\/70 {
 
 html.theme-sunlight .text-cream\/60,
 html.theme-sunlight .text-cream\/50,
-html.theme-sunlight .text-muted {
-  color: #64748B !important;
-}
-
 html.theme-sunlight .text-cream\/40,
 html.theme-sunlight .text-cream\/35,
-html.theme-sunlight .text-cream\/30 {
-  color: #94A3B8 !important;
+html.theme-sunlight .text-cream\/30,
+html.theme-sunlight .text-muted {
+  color: #475569 !important;
 }
 
 html.theme-sunlight .text-leaf {
@@ -442,14 +509,18 @@ html.theme-sunlight .bg-white\/10 {
 
 html.theme-sunlight .bg-leaf\/10,
 html.theme-sunlight .bg-leaf\/15,
-html.theme-sunlight .bg-leaf\/20 {
+html.theme-sunlight .bg-leaf\/20,
+html.theme-sunlight .bg-emerald-500\/15,
+html.theme-sunlight .bg-emerald-500\/20 {
   background-color: #DCFCE7 !important;
   color: #15803D !important;
   border-color: #86EFAC !important;
 }
 
 html.theme-sunlight .bg-water\/15,
-html.theme-sunlight .bg-water\/20 {
+html.theme-sunlight .bg-water\/20,
+html.theme-sunlight .bg-sky-500\/15,
+html.theme-sunlight .bg-sky-500\/20 {
   background-color: #E0F2FE !important;
   color: #0369A1 !important;
   border-color: #7DD3FC !important;
@@ -457,7 +528,9 @@ html.theme-sunlight .bg-water\/20 {
 
 html.theme-sunlight .bg-amber-400\/10,
 html.theme-sunlight .bg-amber-400\/15,
-html.theme-sunlight .bg-amber-400\/20 {
+html.theme-sunlight .bg-amber-400\/20,
+html.theme-sunlight .bg-amber-500\/15,
+html.theme-sunlight .bg-amber-500\/20 {
   background-color: #FEF3C7 !important;
   color: #B45309 !important;
   border-color: #FDE68A !important;
@@ -496,6 +569,7 @@ html.theme-sunlight .text-rose-300 {
 }
 
 html.theme-sunlight .text-water,
+html.theme-sunlight .text-sky-300,
 html.theme-sunlight .text-sky-400 {
   color: #0284C7 !important;
 }
@@ -519,3 +593,30 @@ html.theme-sunlight select option {
   color: #0F172A !important;
 }
 
+/* 18. Global Primary & Secondary Buttons in Sunlight Mode */
+html.theme-sunlight .fp-btn-primary {
+  background: linear-gradient(135deg, #16A34A 0%, #15803D 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #15803D !important;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25) !important;
+}
+
+html.theme-sunlight .fp-btn-primary:hover {
+  background: linear-gradient(135deg, #15803D 0%, #166534 100%) !important;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35) !important;
+}
+
+html.theme-sunlight .fp-btn-secondary {
+  background: #F0FDF4 !important;
+  color: #15803D !important;
+  border: 1px solid #86EFAC !important;
+}
+
+html.theme-sunlight .fp-btn-secondary:hover {
+  background: #DCFCE7 !important;
+  border-color: #4ADE80 !important;
+}
+
+html.theme-sunlight input[type="checkbox"].accent-leaf {
+  accent-color: #16A34A !important;
+}

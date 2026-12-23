@@ -462,6 +462,11 @@ h3.font-display, .fp-subsection-title {
   border-radius: var(--fp-radius-sm) !important;
 }
 
+.fp-input.pl-9  { padding-left: 2.35rem !important; }
+.fp-input.pl-10 { padding-left: 2.6rem !important; }
+.fp-input.pr-9  { padding-right: 2.35rem !important; }
+.fp-input.pr-10 { padding-right: 2.6rem !important; }
+
 /* Select */
 .fp-select {
   appearance: none;

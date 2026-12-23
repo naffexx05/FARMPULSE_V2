@@ -1,11 +1,14 @@
+from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Sum, Q
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 import datetime
 
 from farms.models import Farm, Crop
+from farms.services import get_active_farm
 from planner.models import Plan
 from .models import SeasonJourney, FarmActivityLog, JourneyCheckIn, HarvestRecord
 from .engine import generate_advisory
@@ -25,7 +28,8 @@ def _get_journey_or_404(pk, user):
 
 @login_required
 def journey_list(request):
-    farms = _get_farmer_farms(request.user)
+    active_farm = get_active_farm(request)
+    farms = [active_farm] if active_farm else _get_farmer_farms(request.user)
     journeys = SeasonJourney.objects.filter(farm__in=farms).select_related('farm', 'plan')
     active = journeys.filter(status='active')
     completed = journeys.filter(status='completed')
@@ -178,22 +182,30 @@ def add_activity(request, pk):
         unit = request.POST.get('unit', '')
         product_name = request.POST.get('product_name', '')
         notes = request.POST.get('notes', '')
-        if not description or not activity_date or not category:
-            messages.error(request, "Please fill in category, date, and description.")
+        valid_categories = {c[0] for c in FarmActivityLog.CATEGORY_CHOICES}
+        if not description or not activity_date or category not in valid_categories:
+            messages.error(request, "Please fill in a valid category, date, and description.")
         else:
-            crop = Crop.objects.filter(pk=crop_id).first() if crop_id else None
+            try:
+                parsed_date = datetime.date.fromisoformat(activity_date)
+                amount_dec = max(Decimal('0.00'), Decimal(str(amount_mwk)))
+                qty_dec = max(Decimal('0.00'), Decimal(str(quantity))) if quantity else None
+            except (ValueError, InvalidOperation):
+                messages.error(request, "Invalid date or numeric amount provided.")
+                return redirect('journey:add_activity', pk=journey.pk)
+            crop = Crop.objects.filter(pk=crop_id).first() if (crop_id and str(crop_id).isdigit()) else None
             FarmActivityLog.objects.create(
                 farm=journey.farm,
                 journey=journey,
                 category=category,
-                activity_date=activity_date,
-                description=description,
-                amount_mwk=amount_mwk,
+                activity_date=parsed_date,
+                description=description[:255],
+                amount_mwk=amount_dec,
                 is_income=is_income,
                 crop=crop,
-                quantity=quantity,
-                unit=unit,
-                product_name=product_name,
+                quantity=qty_dec,
+                unit=unit[:30],
+                product_name=product_name[:100],
                 notes=notes,
             )
             messages.success(request, "Activity recorded successfully.")
@@ -209,6 +221,7 @@ def add_activity(request, pk):
 
 
 @login_required
+@require_POST
 def delete_activity(request, log_id):
     log = get_object_or_404(FarmActivityLog, pk=log_id)
     if log.farm.owner != request.user:
@@ -226,11 +239,25 @@ def delete_activity(request, log_id):
 def checkin(request, pk):
     journey = _get_journey_or_404(pk, request.user)
     if request.method == 'POST':
+        valid_stages = {c[0] for c in JourneyCheckIn.GROWTH_STAGES}
+        valid_pressures = {c[0] for c in JourneyCheckIn.PRESSURE_LEVELS}
         stage = request.POST.get('stage', 'vegetative')
+        if stage not in valid_stages:
+            stage = 'vegetative'
         pest_pressure = request.POST.get('pest_pressure', 'none')
+        if pest_pressure not in valid_pressures:
+            pest_pressure = 'none'
         disease_pressure = request.POST.get('disease_pressure', 'none')
-        moisture_score = int(request.POST.get('moisture_score', 3))
-        canopy_cover_pct = int(request.POST.get('canopy_cover_pct', 50))
+        if disease_pressure not in valid_pressures:
+            disease_pressure = 'none'
+        try:
+            moisture_score = max(1, min(5, int(request.POST.get('moisture_score', 3))))
+        except (TypeError, ValueError):
+            moisture_score = 3
+        try:
+            canopy_cover_pct = max(0, min(100, int(request.POST.get('canopy_cover_pct', 50))))
+        except (TypeError, ValueError):
+            canopy_cover_pct = 50
         notes = request.POST.get('notes', '')
         week_number = journey.week_number
         advisory = generate_advisory(
@@ -274,16 +301,25 @@ def log_harvest(request, pk):
     plan_items = journey.plan.items.select_related('crop').all() if journey.plan else []
     if request.method == 'POST':
         crop_ids = request.POST.getlist('crop_id')
+        total_revenue = Decimal('0.00')
         for crop_id in crop_ids:
-            crop = Crop.objects.filter(pk=crop_id).first()
+            if not str(crop_id).isdigit():
+                continue
+            crop = Crop.objects.filter(pk=int(crop_id)).first()
             if not crop:
                 continue
-            area = request.POST.get(f'area_{crop_id}', '0') or '0'
-            yield_kg = request.POST.get(f'yield_{crop_id}', '0') or '0'
-            bags = request.POST.get(f'bags_{crop_id}', '0') or '0'
-            price = request.POST.get(f'price_{crop_id}', '0') or '0'
-            revenue = request.POST.get(f'revenue_{crop_id}', '0') or '0'
-            harvest_date = request.POST.get(f'date_{crop_id}', datetime.date.today().isoformat())
+            try:
+                area = max(Decimal('0.00'), Decimal(str(request.POST.get(f'area_{crop_id}', '0') or '0')))
+                yield_kg = max(Decimal('0.00'), Decimal(str(request.POST.get(f'yield_{crop_id}', '0') or '0')))
+                bags = max(0, int(request.POST.get(f'bags_{crop_id}', '0') or '0'))
+                price = max(Decimal('0.00'), Decimal(str(request.POST.get(f'price_{crop_id}', '0') or '0')))
+                revenue = max(Decimal('0.00'), Decimal(str(request.POST.get(f'revenue_{crop_id}', '0') or '0')))
+                harvest_date = datetime.date.fromisoformat(
+                    request.POST.get(f'date_{crop_id}', datetime.date.today().isoformat())
+                )
+            except (ValueError, InvalidOperation):
+                messages.error(request, f"Invalid harvest numbers provided for {crop.name}.")
+                return redirect('journey:harvest', pk=journey.pk)
             notes = request.POST.get(f'notes_{crop_id}', '')
             HarvestRecord.objects.create(
                 journey=journey,
@@ -296,10 +332,7 @@ def log_harvest(request, pk):
                 notes=notes,
                 harvested_at=harvest_date,
             )
-        total_revenue = sum(
-            float(request.POST.get(f'revenue_{cid}', 0) or 0)
-            for cid in crop_ids
-        )
+            total_revenue += revenue
         if total_revenue > 0:
             FarmActivityLog.objects.create(
                 farm=journey.farm,
@@ -341,7 +374,7 @@ def season_review(request, pk):
     if journey.plan:
         for item in journey.plan.items.select_related('crop').all():
             hr = harvest_records.filter(crop=item.crop).first()
-            planned_yield_kg = float(getattr(item, 'expected_yield_kg', 0) or 0)
+            planned_yield_kg = float(getattr(item, 'expected_yield_kg_total', 0) or 0)
             actual_yield_kg = float(hr.actual_yield_kg) if hr else 0
             accuracy = 0
             if planned_yield_kg > 0 and actual_yield_kg > 0:

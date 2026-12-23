@@ -6,7 +6,9 @@ app_name = 'farms'
 urlpatterns = [
     # Module 1: Farm & Crop
     path('my-farm/', views.my_farm, name='my_farm'),
+    path('my-farm/new/', views.farm_create, name='farm_create'),
     path('my-farm/edit/', views.farm_edit, name='farm_edit'),
+    path('my-farm/switch/<int:pk>/', views.switch_farm, name='switch_farm'),
 
     # Module 2: Farm History
     path('farm-history/', views.farm_history, name='farm_history'),

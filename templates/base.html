@@ -1,45 +1,68 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en" class="h-full">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>{% block title %}FarmPulse Malawi{% endblock %}</title>
+  <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
 
-  <link rel="stylesheet" href="{% static 'css/dist/output.css' %}?v=4.0">
-  <link rel="stylesheet" href="{% static 'css/farmpulse-interactive.css' %}?v=4.0">
-  <link rel="stylesheet" href="{% static 'css/farmpulse-professional.css' %}?v=4.0">
-  <link rel="stylesheet" href="{% static 'css/farmpulse-sunlight.css' %}?v=4.0">
+  <link rel="stylesheet" href="{% static 'css/dist/output.css' %}?v=4.2">
+  <link rel="stylesheet" href="{% static 'css/farmpulse-interactive.css' %}?v=4.1">
+  <link rel="stylesheet" href="{% static 'css/farmpulse-professional.css' %}?v=4.1">
+  <link rel="stylesheet" href="{% static 'css/farmpulse-sunlight.css' %}?v=5.2">
+  <link rel="stylesheet" href="{% static 'css/farmpulse-shell.css' %}?v=1.2">
 
   <!-- PWA Manifest & Mobile Meta -->
   <link rel="manifest" href="{% static 'manifest.json' %}">
-  <meta name="theme-color" content="#062B20">
+  <meta name="theme-color" content="#062C21">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
   <!-- Leaflet Maps CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 
-  <!-- Theme Engine early load (avoids FOUC) -->
+  <!-- Theme & Sidebar Shell early load (avoids FOUC / layout shift) -->
   <script src="{% static 'js/farmpulse-theme.js' %}"></script>
+  <script>
+    (function () {
+      var r = document.documentElement;
+      if (localStorage.getItem('fp-sb-side') === 'right') r.classList.add('sb-right');
+      if (localStorage.getItem('fp-sb-collapsed') === '1') {
+        r.classList.add('sb-collapsed');
+      } else {
+        var w = parseInt(localStorage.getItem('fp-sb-width') || '', 10);
+        if (!isNaN(w) && w >= 216 && w <= 340) r.style.setProperty('--sb-width', w + 'px');
+      }
+    })();
+  </script>
 
   <!-- Lucide icon library (SVG icons) -->
-  <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+  <script defer src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <!-- Chart.js for data visualization -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <!-- Leaflet Map Library -->
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <!-- FarmPulse Interactive Modules -->
-  <script src="{% static 'js/farmpulse-map.js' %}?v=3.6"></script>
-  <script src="{% static 'js/farmpulse-audio.js' %}?v=3.6"></script>
-  <script src="{% static 'js/farmpulse-gauges.js' %}?v=3.6"></script>
-  <script src="{% static 'js/farmpulse-splitter.js' %}?v=3.6"></script>
-  <script src="{% static 'js/farmpulse-enhancements.js' %}?v=3.6"></script>
+  <script defer src="{% static 'js/farmpulse-map.js' %}?v=3.6"></script>
+  <script defer src="{% static 'js/farmpulse-audio.js' %}?v=3.6"></script>
+  <script defer src="{% static 'js/farmpulse-gauges.js' %}?v=3.6"></script>
+  <script defer src="{% static 'js/farmpulse-splitter.js' %}?v=3.6"></script>
+  <script defer src="{% static 'js/farmpulse-enhancements.js' %}?v=3.6"></script>
+  <script defer src="{% static 'js/farmpulse-shell.js' %}?v=1.0"></script>
 </head>
+
 <body class="h-full font-sans bg-forest-900 text-cream">
 
   <!-- Accessibility: skip to main content -->
@@ -49,90 +72,93 @@
 
     {% include 'partials/sidebar.html' %}
 
-    <div class="lg:pl-64 flex flex-col min-h-screen">
+    <div id="app-shell" class="fp-app-shell flex flex-col min-h-screen">
 
       {% include 'partials/topbar.html' %}
 
       <main class="flex-1 p-4 sm:p-6 lg:p-8" id="main-content">
 
-  {% if messages %}
-    <div class="max-w-5xl mx-auto mb-4 space-y-2">
-      {% for message in messages %}
-        <div class="rounded-xl p-3 text-sm border
+        {% if messages %}
+        <div class="max-w-5xl mx-auto mb-4 space-y-2">
+          {% for message in messages %}
+          <div class="rounded-xl p-3 text-sm border
           {% if message.tags == 'success' %}bg-leaf/15 border-leaf/30 text-leaf
           {% elif message.tags == 'error' %}bg-risk-high/15 border-risk-high/30 text-risk-high
           {% else %}bg-forest-700 border-white/10 text-cream{% endif %}">
-          {{ message }}
+            {{ message }}
+          </div>
+          {% endfor %}
         </div>
-      {% endfor %}
-    </div>
-  {% endif %}
+        {% endif %}
 
-  {% block content %}{% endblock %}
-</main>
+        {% block content %}{% endblock %}
+      </main>
 
     </div>
   </div>
 
   <script>
-  if (window.lucide) lucide.createIcons();
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) lucide.createIcons();
+    });
 
-  // ---- Mobile sidebar ---------------------------------------------------
-  function openSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const backdrop = document.getElementById('sidebar-backdrop');
-    sidebar.classList.remove('-translate-x-full');
-    backdrop.classList.remove('hidden');
-  }
+    // ---- Mobile sidebar ---------------------------------------------------
+    function openSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+    }
 
-  function closeSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const backdrop = document.getElementById('sidebar-backdrop');
-    sidebar.classList.add('-translate-x-full');
-    backdrop.classList.add('hidden');
-  }
+    function closeSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+    }
 
-  // Close sidebar when any link inside it is clicked (better mobile UX)
-  document.addEventListener('DOMContentLoaded', function () {
-    const sidebar = document.getElementById('sidebar');
-    if (sidebar) {
-      sidebar.querySelectorAll('a').forEach(function (link) {
-        link.addEventListener('click', function () {
-          if (window.innerWidth < 1024) closeSidebar();
+    // Close sidebar when any link inside it is clicked (better mobile UX)
+    document.addEventListener('DOMContentLoaded', function () {
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar) {
+        sidebar.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            if (window.innerWidth < 1024) closeSidebar();
+          });
         });
-      });
-    }
-  });
+      }
+    });
 
-  // ---- User dropdown ----------------------------------------------------
-  function toggleUserMenu() {
-    const menu = document.getElementById('user-menu');
-    const button = document.getElementById('user-menu-button');
-    const isHidden = menu.classList.contains('hidden');
-    menu.classList.toggle('hidden');
-    button.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
-  }
-
-  // Close dropdown on outside click
-  document.addEventListener('click', function (event) {
-    const wrapper = document.getElementById('user-menu-wrapper');
-    const menu = document.getElementById('user-menu');
-    if (wrapper && menu && !wrapper.contains(event.target)) {
-      menu.classList.add('hidden');
-      const button = document.getElementById('user-menu-button');
-      if (button) button.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-  // Close dropdown / sidebar on Escape
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') {
+    // ---- User dropdown ----------------------------------------------------
+    function toggleUserMenu() {
       const menu = document.getElementById('user-menu');
-      if (menu) menu.classList.add('hidden');
-      closeSidebar();
+      const button = document.getElementById('user-menu-button');
+      const isHidden = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      button.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
     }
-  });
-</script>
+
+    // Close dropdown on outside click
+    document.addEventListener('click', function (event) {
+      const wrapper = document.getElementById('user-menu-wrapper');
+      const menu = document.getElementById('user-menu');
+      if (wrapper && menu && !wrapper.contains(event.target)) {
+        menu.classList.add('hidden');
+        const button = document.getElementById('user-menu-button');
+        if (button) button.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Close dropdown / sidebar on Escape
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        const menu = document.getElementById('user-menu');
+        if (menu) menu.classList.add('hidden');
+        closeSidebar();
+      }
+    });
+  </script>
   {% block extra_js %}{% endblock %}
 </body>
+
 </html>

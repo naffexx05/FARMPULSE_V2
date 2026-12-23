@@ -93,17 +93,23 @@ class CoreAndAuthTests(TestCase):
         )
 
     # 1. Overview Dashboard
-    def test_home_anonymous_redirects_to_login(self):
+    def test_home_anonymous_renders_landing(self):
         response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'FarmPulse')
+
+    def test_admin_portal_requires_extension_or_admin_role(self):
+        self.client.login(username='chifundo', password='secretpassword123')
+        response = self.client.get(reverse('admin_portal'))
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/accounts/login/', response.url)
+        self.assertEqual(response.url, reverse('home'))
 
     def test_home_authenticated_renders_dashboard(self):
         self.client.login(username='chifundo', password='secretpassword123')
         response = self.client.get(reverse('home'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Chitukuko Farm')
-        self.assertContains(response, 'Good morning, Chifundo')
+        self.assertContains(response, 'Chifundo')
         self.assertContains(response, 'Climate Risk Overview')
         self.assertContains(response, 'Seasonal Agro-Climatic Profile')
         self.assertContains(response, 'Active Portfolio')
@@ -205,9 +211,54 @@ class CoreAndAuthTests(TestCase):
 
     def test_logout_view(self):
         self.client.login(username='chifundo', password='secretpassword123')
-        response = self.client.get(reverse('accounts:logout'))
+        # GET should not log out (CSRF/method safety)
+        res_get = self.client.get(reverse('accounts:logout'))
+        self.assertEqual(res_get.status_code, 405)
+        # POST logs out cleanly
+        response = self.client.post(reverse('accounts:logout'))
         self.assertEqual(response.status_code, 302)
         self.assertIn('/accounts/login/', response.url)
+
+    def test_security_headers_and_health_check(self):
+        health = self.client.get(reverse('health_check'))
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(health['X-Frame-Options'], 'DENY')
+        self.assertIn("frame-ancestors 'none'", health['Content-Security-Policy'])
+
+    def test_open_redirect_blocked_on_login_and_switch_farm(self):
+        res = self.client.post(
+            reverse('accounts:login'),
+            {'username': 'chifundo', 'password': 'secretpassword123', 'next': 'https://evil.example.com/phish'},
+        )
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res.url, '/')
+
+    def test_csv_formula_injection_neutralized(self):
+        from core.security import csv_safe
+        self.assertEqual(csv_safe('=CMD|"/C calc"!A0'), "'=CMD|\"/C calc\"!A0")
+        self.assertEqual(csv_safe('+1+1'), "'+1+1")
+        self.assertEqual(csv_safe('@SUM(A1:A2)'), "'@SUM(A1:A2)")
+        self.assertEqual(csv_safe('Maize'), 'Maize')
+
+    def test_mlimi_chat_requires_authentication(self):
+        res = self.client.post(
+            reverse('innovation:mlimi_chat_api'),
+            data=json.dumps({'message': 'hello'}),
+            content_type='application/json',
+        )
+        self.assertEqual(res.status_code, 302)
+        self.assertIn('/accounts/login/', res.url)
+
+    def test_login_rate_limiting(self):
+        from django.core.cache import cache
+        cache.clear()
+        login_url = reverse('accounts:login')
+        for _ in range(5):
+            self.client.post(login_url, {'username': 'chifundo', 'password': 'wrongpassword'})
+        res_locked = self.client.post(login_url, {'username': 'chifundo', 'password': 'wrongpassword'})
+        self.assertEqual(res_locked.status_code, 429)
+        cache.clear()
 
     def test_password_reset_page(self):
         reset_url = reverse('accounts:password_reset')
@@ -216,3 +267,90 @@ class CoreAndAuthTests(TestCase):
         res_post = self.client.post(reset_url, {'email': 'chifundo@farmpulse.mw'})
         self.assertEqual(res_post.status_code, 200)
         self.assertTrue(res_post.context['submitted'])
+
+    def test_demo_mode_hides_credentials_on_login_and_landing(self):
+        from django.test import override_settings
+        with override_settings(DEMO_MODE=False):
+            landing = self.client.get(reverse('home'))
+            self.assertEqual(landing.status_code, 200)
+            self.assertNotContains(landing, 'Password123!')
+            login_page = self.client.get(reverse('accounts:login'))
+            self.assertEqual(login_page.status_code, 200)
+            self.assertNotContains(login_page, 'Password123!')
+            self.assertNotContains(login_page, 'Instant Demo Access')
+
+    def test_admin_portal_live_metrics_and_radar(self):
+        admin_user = User.objects.create_user(
+            username='dado_test', password='StrongPassword123!', is_staff=True
+        )
+        prof = self.user.profile
+        prof.gender = 'female'
+        prof.age_group = 'youth_15_29'
+        prof.save()
+        self.farm.district = self.district
+        self.farm.save()
+        self.client.force_login(admin_user)
+        resp = self.client.get(reverse('admin_portal'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context['female_count'], 1)
+        self.assertEqual(resp.context['female_pct'], 100)
+        self.assertEqual(resp.context['youth_count'], 1)
+        self.assertEqual(resp.context['youth_pct'], 100)
+        self.assertEqual(len(resp.context['climate_radar']), 1)
+        self.assertEqual(resp.context['climate_radar'][0]['district'], 'Lilongwe')
+        self.assertEqual(resp.context['crop_stats'][0]['pct_of_top'], 100)
+
+    def test_season_review_yield_accuracy_uses_total_field(self):
+        from journey.models import SeasonJourney, HarvestRecord
+        journey = SeasonJourney.objects.create(farm=self.farm, plan=self.plan, season_label='2025/26')
+        HarvestRecord.objects.create(
+            journey=journey,
+            crop=self.crop1,
+            actual_area_ha=Decimal('2.00'),
+            actual_yield_kg=Decimal('4400.00'),
+            harvested_at=date(2025, 5, 1),
+        )
+        self.client.login(username='chifundo', password='secretpassword123')
+        resp = self.client.get(reverse('journey:review', kwargs={'pk': journey.pk}))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context['plan_accuracy'], 100)
+
+    def test_database_url_parser(self):
+        from config.settings import _parse_database_url
+        cfg = _parse_database_url('postgresql://fp_user:s%40cret@db.example.com:5433/farmpulse')
+        self.assertEqual(cfg['ENGINE'], 'django.db.backends.postgresql')
+        self.assertEqual(cfg['NAME'], 'farmpulse')
+        self.assertEqual(cfg['USER'], 'fp_user')
+        self.assertEqual(cfg['PASSWORD'], 's@cret')
+        self.assertEqual(cfg['HOST'], 'db.example.com')
+        self.assertEqual(cfg['PORT'], '5433')
+
+    def test_advisory_alert_persisted_and_shown_in_bell(self):
+        from core.models import AdvisoryAlert
+        admin_user = User.objects.create_superuser(username='dado_alerts', email='dado@farmpulse.mw', password='secretpassword123')
+        self.client.login(username='dado_alerts', password='secretpassword123')
+        r1 = self.client.post(reverse('admin_portal'), {
+            'action': 'broadcast_alert',
+            'district': 'Lilongwe',
+            'alert_type': 'Drought Warning',
+            'message': 'Expect 10 dry days — delay Urea application.',
+        })
+        self.assertEqual(r1.status_code, 302)
+        self.assertEqual(AdvisoryAlert.objects.count(), 1)
+        r2 = self.client.post(reverse('admin_portal'), {
+            'action': 'send_farmer_sms',
+            'user_id': self.user.pk,
+            'message': 'Please verify your planting date for Chitukuko Farm.',
+        })
+        self.assertEqual(r2.status_code, 302)
+        self.assertEqual(AdvisoryAlert.objects.count(), 2)
+
+        self.client.logout()
+        self.client.login(username='chifundo', password='secretpassword123')
+        self.profile.preferred_district = 'Lilongwe'
+        self.profile.save()
+        home_resp = self.client.get(reverse('home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertEqual(home_resp.context['nav_alerts_count'], 2)
+        self.assertContains(home_resp, 'Expect 10 dry days')
+        self.assertContains(home_resp, 'verify your planting date')

@@ -176,3 +176,4 @@ class Command(BaseCommand):
             f'{len(activities)} activities (MWK {total_spent:,} spent), '
             f'{len(checkins)} check-ins recorded.'
         ))
+

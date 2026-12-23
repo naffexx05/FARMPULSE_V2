@@ -1,3 +1,5 @@
+from decimal import Decimal
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.contrib.auth import get_user_model
 
@@ -110,6 +112,9 @@ class FarmActivityLog(models.Model):
         ordering = ['-activity_date', '-created_at']
         verbose_name = 'Farm Activity Log'
         verbose_name_plural = 'Farm Activity Logs'
+        indexes = [
+            models.Index(fields=['journey', 'is_income', '-activity_date'], name='jrn_log_inc_date_idx'),
+        ]
 
     def __str__(self):
         return f"{self.farm.name} - {self.get_category_display()} on {self.activity_date}"
@@ -140,10 +145,14 @@ class JourneyCheckIn(models.Model):
     pest_pressure = models.CharField(max_length=10, choices=PRESSURE_LEVELS, default='none')
     disease_pressure = models.CharField(max_length=10, choices=PRESSURE_LEVELS, default='none')
     moisture_score = models.PositiveSmallIntegerField(
-        default=3, help_text='1=Very Dry, 2=Dry, 3=Adequate, 4=Moist, 5=Waterlogged'
+        default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        help_text='1=Very Dry, 2=Dry, 3=Adequate, 4=Moist, 5=Waterlogged',
     )
     canopy_cover_pct = models.PositiveSmallIntegerField(
-        default=50, help_text='Estimated crop canopy coverage 0-100 percent'
+        default=50,
+        validators=[MaxValueValidator(100)],
+        help_text='Estimated crop canopy coverage 0-100 percent',
     )
     advisory = models.TextField(blank=True)
     notes = models.TextField(blank=True)
@@ -184,5 +193,5 @@ class HarvestRecord(models.Model):
     @property
     def yield_per_ha(self):
         if self.actual_area_ha:
-            return float(self.actual_yield_kg) / float(self.actual_area_ha)
-        return 0
+            return (self.actual_yield_kg / self.actual_area_ha).quantize(Decimal('0.01'))
+        return Decimal('0.00')

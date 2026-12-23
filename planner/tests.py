@@ -219,7 +219,7 @@ class PlannerViewsTests(TestCase):
         detail_resp = self.client.get(reverse('planner:plan_detail', kwargs={'pk': plan.pk}))
         self.assertEqual(detail_resp.status_code, 200)
         self.assertContains(detail_resp, 'Saved Harvest Plan')
-        self.assertContains(detail_resp, 'Run Risk Analysis')
+        self.assertContains(detail_resp, 'Risk Analysis')
 
     def test_input_cost_ledger_in_planner(self):
         self.client.login(username='viewfarmer', password='password123')

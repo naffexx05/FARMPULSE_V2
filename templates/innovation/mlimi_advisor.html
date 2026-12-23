@@ -1,660 +1,788 @@
 {% extends 'base.html' %}
 
-{% block title %}Mlimi AI Autonomous Agronomist · FarmPulse Malawi{% endblock %}
+{% block title %}Mlimi AI · FarmPulse Malawi{% endblock %}
 
 {% block content %}
-<div class="space-y-6 max-w-5xl mx-auto">
+<style>
+  /* Clean, calm Gemini-inspired chat workspace (Forest & Sunlight parity) */
+  .mlimi-shell {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 128px);
+    min-height: calc(100dvh - 128px);
+  }
 
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-          Innovation Flagship 4 · Contextual Agronomic AI
-        </span>
-        <span class="text-xs text-cream/60">Bilingual (Chichewa / English)</span>
+  .mlimi-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+  }
+
+  .mlimi-sparkle {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #16A34A 0%, #8FCB62 55%, #4FB7D9 100%);
+    color: #041B14;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px -6px rgba(143, 203, 98, 0.55);
+  }
+
+  .mlimi-pill-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .mlimi-pill-switch a {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: rgba(241, 245, 236, 0.65);
+    transition: all 0.15s ease;
+  }
+
+  .mlimi-pill-switch a.is-active {
+    background: #8FCB62;
+    color: #041B14;
+  }
+
+  .mlimi-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    color: rgba(241, 245, 236, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: transparent;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+
+  .mlimi-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: #F1F5EC;
+  }
+
+  /* Optional collapsible Farm Context Drawer */
+  .mlimi-context-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.25s ease, opacity 0.2s ease, margin 0.25s ease;
+    margin-bottom: 0;
+  }
+
+  .mlimi-context-drawer.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-bottom: 12px;
+  }
+
+  .mlimi-context-inner {
+    overflow: hidden;
+  }
+
+  .mlimi-context-card {
+    border-radius: 16px;
+    padding: 14px 16px;
+    background: rgba(10, 51, 37, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 12px;
+  }
+
+  /* Main conversational stream */
+  .mlimi-stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 2px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .mlimi-welcome {
+    margin: auto 0;
+    padding: 28px 8px 18px;
+    text-align: center;
+  }
+
+  .mlimi-welcome-title {
+    font-family: "Plus Jakarta Sans", Inter, sans-serif;
+    font-size: clamp(1.65rem, 3vw, 2.3rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    background: linear-gradient(120deg, #8FCB62 0%, #4FB7D9 65%, #F1F5EC 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1.2;
+  }
+
+  .mlimi-starters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 22px;
+  }
+
+  .mlimi-chip {
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.035);
+    color: rgba(241, 245, 236, 0.88);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mlimi-chip:hover {
+    border-color: #8FCB62;
+    background: rgba(143, 203, 98, 0.1);
+    color: #F1F5EC;
+    transform: translateY(-1px);
+  }
+
+  /* User bubble — clean rounded pill, right aligned */
+  .mlimi-turn-user {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .mlimi-user-bubble {
+    max-width: 86%;
+    padding: 11px 17px;
+    border-radius: 22px 22px 6px 22px;
+    background: rgba(143, 203, 98, 0.16);
+    border: 1px solid rgba(143, 203, 98, 0.28);
+    color: #F1F5EC;
+    font-size: 14.5px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  /* Assistant turn — calm, open prose like Gemini (no heavy box!) */
+  .mlimi-turn-bot {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .mlimi-bot-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #16A34A 0%, #8FCB62 55%, #4FB7D9 100%);
+    color: #041B14;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .mlimi-bot-body {
+    flex: 1;
+    min-width: 0;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: rgba(241, 245, 236, 0.92);
+  }
+
+  .mlimi-bot-body p { margin: 0 0 8px; }
+  .mlimi-bot-body ul { list-style: disc; padding-left: 20px; margin: 6px 0 10px; }
+  .mlimi-bot-body li { margin-bottom: 4px; }
+  .mlimi-bot-body strong { font-weight: 700; color: #FFFFFF; }
+  .mlimi-bot-body code {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .mlimi-offtopic-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    background: rgba(245, 158, 11, 0.16);
+    color: #FCD34D;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+
+  .mlimi-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .mlimi-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    color: rgba(168, 189, 176, 0.72);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .mlimi-mini-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: #F1F5EC;
+  }
+
+  .mlimi-src-line {
+    font-size: 11px;
+    color: rgba(168, 189, 176, 0.6);
+    margin-left: auto;
+  }
+
+  /* Thinking dots */
+  .mlimi-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #8FCB62;
+    animation: mlimiPulse 1.1s infinite ease-in-out;
+  }
+  .mlimi-dot:nth-child(2) { animation-delay: 0.18s; }
+  .mlimi-dot:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes mlimiPulse {
+    0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+    40% { transform: scale(1.1); opacity: 1; }
+  }
+
+  /* Floating Gemini-style pill composer */
+  .mlimi-composer-wrap {
+    position: sticky;
+    bottom: 0;
+    padding-top: 10px;
+    padding-bottom: 4px;
+    background: linear-gradient(to top, #062B20 75%, transparent);
+  }
+
+  .mlimi-composer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 18px;
+    border-radius: 999px;
+    background: #0A3325;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .mlimi-composer:focus-within {
+    border-color: rgba(143, 203, 98, 0.65);
+    box-shadow: 0 0 0 3px rgba(143, 203, 98, 0.12), 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  }
+
+  .mlimi-composer input {
+    flex: 1;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-size: 14.5px;
+    color: #F1F5EC !important;
+    padding: 6px 4px;
+  }
+
+  .mlimi-composer input::placeholder {
+    color: rgba(168, 189, 176, 0.58) !important;
+  }
+
+  .mlimi-send-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background: #8FCB62;
+    color: #041B14;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+  }
+
+  .mlimi-send-btn:hover { transform: scale(1.05); }
+  .mlimi-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .mlimi-footnote {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(168, 189, 176, 0.55);
+    margin-top: 7px;
+  }
+
+  /* ── Sunlight / Daylight Mode Parity ───────────────────────────────────── */
+  html.theme-sunlight .mlimi-topbar { border-bottom-color: #E2E8F0; }
+  html.theme-sunlight .mlimi-pill-switch { background: #F1F5F9; border-color: #E2E8F0; }
+  html.theme-sunlight .mlimi-pill-switch a { color: #475569; }
+  html.theme-sunlight .mlimi-pill-switch a.is-active { background: #16A34A; color: #FFFFFF; }
+  html.theme-sunlight .mlimi-icon-btn { color: #334155; border-color: #E2E8F0; }
+  html.theme-sunlight .mlimi-icon-btn:hover { background: #F1F5F9; color: #0F172A; }
+  html.theme-sunlight .mlimi-context-card { background: #FFFFFF; border-color: #E2E8F0; color: #0F172A; }
+  html.theme-sunlight .mlimi-welcome-title {
+    background: linear-gradient(120deg, #15803D 0%, #0284C7 70%, #0F172A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  html.theme-sunlight .mlimi-chip {
+    background: #FFFFFF;
+    border-color: #E2E8F0;
+    color: #1E293B;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  html.theme-sunlight .mlimi-chip:hover {
+    background: #F0FDF4;
+    border-color: #16A34A;
+    color: #15803D;
+  }
+  html.theme-sunlight .mlimi-user-bubble {
+    background: #E7F3EA;
+    border-color: #BBF7D0;
+    color: #0F172A;
+  }
+  html.theme-sunlight .mlimi-bot-body { color: #1E293B; }
+  html.theme-sunlight .mlimi-bot-body strong { color: #0F172A; }
+  html.theme-sunlight .mlimi-bot-body code { background: #F1F5F9; color: #0F172A; }
+  html.theme-sunlight .mlimi-offtopic-note { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+  html.theme-sunlight .mlimi-mini-btn { color: #64748B; }
+  html.theme-sunlight .mlimi-mini-btn:hover { background: #F1F5F9; color: #0F172A; }
+  html.theme-sunlight .mlimi-src-line { color: #64748B; }
+  html.theme-sunlight .mlimi-composer-wrap { background: linear-gradient(to top, #F8FAF9 75%, transparent); }
+  html.theme-sunlight .mlimi-composer {
+    background: #FFFFFF;
+    border-color: #CBD5E1;
+    box-shadow: 0 8px 28px -12px rgba(15, 23, 42, 0.14);
+  }
+  html.theme-sunlight .mlimi-composer input { color: #0F172A !important; }
+  html.theme-sunlight .mlimi-composer input::placeholder { color: #94A3B8 !important; }
+  html.theme-sunlight .mlimi-send-btn { background: #16A34A; color: #FFFFFF; }
+  html.theme-sunlight .mlimi-footnote { color: #64748B; }
+</style>
+
+<div class="mlimi-shell">
+
+  <!-- ═══ MINIMAL GEMINI-STYLE TOP BAR ═══ -->
+  <div class="mlimi-topbar">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="mlimi-sparkle">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-cream mt-1 flex items-center gap-2">
-        <i data-lucide="bot" class="w-7 h-7 text-purple-400"></i>
-        {% if lang == 'ch' %}Mlimi AI: Mlangizi Wanzeru wa pa Munda{% else %}Mlimi AI: Intelligent Field Copilot{% endif %}
-      </h1>
-      <p class="text-xs sm:text-sm text-cream/70 mt-1 max-w-2xl">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="font-display font-extrabold text-base sm:text-lg text-cream leading-tight truncate">Mlimi AI</h1>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full {% if gemini_enabled %}bg-emerald-500/20 text-emerald-300 border border-emerald-500/30{% else %}bg-white/10 text-cream/70{% endif %}">
+            {% if gemini_enabled %}Gemini Live{% else %}Offline Brain{% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <div class="mlimi-pill-switch">
+        <a href="?lang=ch" class="{% if lang == 'ch' %}is-active{% endif %}">CH</a>
+        <a href="?lang=tum" class="{% if lang == 'tum' %}is-active{% endif %}">TUM</a>
+        <a href="?lang=en" class="{% if lang == 'en' %}is-active{% endif %}">EN</a>
+      </div>
+
+      <button type="button" onclick="toggleContextDrawer()" class="mlimi-icon-btn" title="View farm data & seasonal insights">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Farm Context</span>
+      </button>
+
+      <button type="button" id="fp-download-advisory" class="mlimi-icon-btn" title="Export chat transcript">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <button type="button" onclick="clearChatThread()" class="mlimi-icon-btn" title="New chat (clears thread)">
+        <i data-lucide="square-pen" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">New chat</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ COLLAPSIBLE FARM CONTEXT & INSIGHTS DRAWER (HIDDEN BY DEFAULT) ═══ -->
+  <div id="mlimi-context-drawer" class="mlimi-context-drawer">
+    <div class="mlimi-context-inner">
+      <div class="mlimi-context-card space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="font-bold text-cream">{{ farm.name|default:"No Farm Selected" }} &bull; <span class="text-muted font-normal">{{ farm.location_description }} &bull; {{ farm.total_land_ha|floatformat:1 }} ha ({{ farm.get_soil_type_display }})</span></div>
+          {% if not gemini_enabled %}
+          <span class="text-[11px] text-amber-400">Tip: add <code>GEMINI_API_KEY</code> in <code>.env</code> for full Gemini LLM replies</span>
+          {% endif %}
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+          {% for be in break_evens %}
+            <span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-cream/85">{{ be.crop_name }} BE: MWK {{ be.break_even_price|floatformat:0 }}/kg</span>
+          {% endfor %}
+          {% if climate_outlook %}
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/25 text-sky-300">{{ climate_outlook.predicted_annual_mm|floatformat:0 }}mm ({{ climate_outlook.anomaly_pct|floatformat:1 }}%)</span>
+          {% endif %}
+          {% if satellite_parcel %}
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/25 text-emerald-300">NDVI {{ satellite_parcel.mean_ndvi }}</span>
+          {% endif %}
+          {% if insurance_policy %}
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/25 text-amber-300">{{ insurance_dry_days }}/{{ insurance_policy.trigger_dry_spell_days }} dry days</span>
+          {% endif %}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-white/10 text-[11.5px]">
+          <div>
+            <div class="font-bold text-leaf mb-0.5">{% if lang == 'ch' %}Kusamalira Nthaka{% elif lang == 'tum' %}Kusamalira Dongo{% else %}Soil Health &amp; Moisture{% endif %}</div>
+            <p class="text-cream/75 leading-snug">{{ insights.soil_strategy }}</p>
+          </div>
+          <div>
+            <div class="font-bold text-sky-400 mb-0.5">{% if lang == 'ch' %}Kuthira Fetereza{% elif lang == 'tum' %}Feteleza{% else %}Split Fertilizer Timing{% endif %}</div>
+            <p class="text-cream/75 leading-snug">{{ insights.fertilizer_schedule }}</p>
+          </div>
+          <div>
+            <div class="font-bold text-rose-400 mb-0.5">{% if lang == 'ch' %}Fall Armyworm{% elif lang == 'tum' %}Fall Armyworm{% else %}Fall Armyworm Defense{% endif %}</div>
+            <p class="text-cream/75 leading-snug">{{ insights.pest_alert }}</p>
+          </div>
+          <div>
+            <div class="font-bold text-amber-400 mb-0.5">{% if lang == 'ch' %}Kusakaniza Mbewu{% elif lang == 'tum' %}Kusazga Mbuto{% else %}Intercropping{% endif %}</div>
+            <p class="text-cream/75 leading-snug">{{ insights.intercropping }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CLEAN GEMINI-STYLE CONVERSATION STREAM ═══ -->
+  <div id="chatArea" class="mlimi-stream">
+
+    {% if not chat_history %}
+    <div id="mlimi-welcome" class="mlimi-welcome">
+      <div class="mlimi-welcome-title">
         {% if lang == 'ch' %}
-          Uphungu wa ulimi wodziyimira pawokha wochokera ku nthaka ya munda wanu, nyengo ya m'boma mwanu, ndi mitengo yanu yosapindula (break-even).
+          Moni! Ndingakuthandizeni bwanji pa ulimi lero?
+        {% elif lang == 'tum' %}
+          Monile! Ningamovwirani wuli pa ulimi lero?
         {% else %}
-          Autonomous agronomic intelligence tailored to your specific soil horizon, district agrometeorology, and active break-even plan economics.
+          How can I help with your farm today?
+        {% endif %}
+      </div>
+      <p class="text-xs sm:text-sm text-cream/60 mt-2 max-w-md mx-auto">
+        {% if lang == 'ch' %}
+          Funsani chilichonse chokhudza ulimi — mbewu, nthaka, ziweto, tizirombo, kapena mitengo ya msika.
+        {% elif lang == 'tum' %}
+          Funsani chilicose cha ulimi — mbuto, dongo, viweto, matenda, panji misika.
+        {% else %}
+          Ask anything about agriculture — crops, soils, pests, livestock, irrigation, storage, or prices.
         {% endif %}
       </p>
-    </div>
 
-    <!-- Language Switcher -->
-    <div class="flex items-center gap-1.5 bg-forest-800 p-1 rounded-xl border border-white/10 text-xs font-semibold shrink-0">
-      <a href="?lang=ch" class="px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 {% if lang == 'ch' %}bg-purple-600 text-white font-bold shadow-sm{% else %}text-cream/70 hover:text-cream{% endif %}">
-        <i data-lucide="languages" class="w-3.5 h-3.5"></i>
-        <span>Chichewa</span>
-      </a>
-      <a href="?lang=en" class="px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 {% if lang == 'en' %}bg-purple-600 text-white font-bold shadow-sm{% else %}text-cream/70 hover:text-cream{% endif %}">
-        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-        <span>English</span>
-      </a>
-    </div>
-  </div>
-
-  <!-- Farm Telemetry Ingestion Banner -->
-  <div class="fp-card p-4 sm:p-5 border-purple-500/30 bg-purple-950/30 space-y-3">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-purple-500/20 pb-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center shrink-0 border border-purple-500/30">
-          <i data-lucide="cpu" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-cream text-sm">Farm Telemetry Ingested</span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              Live Pipeline Active
-            </span>
-          </div>
-          <p class="text-xs text-cream/70">
-            {{ farm.name }} &bull; {{ farm.location_description }} &bull; {{ farm.total_land_ha|floatformat:1 }} ha ({{ farm.get_soil_type_display }}) &bull; Irrigation: {{ farm.get_irrigation_type_display }}
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 self-start md:self-auto">
-        <span class="text-[11px] font-mono text-purple-300 bg-purple-500/15 border border-purple-500/30 px-2.5 py-1 rounded-lg">
-          Model: AgroGPT-Malawi-v4
-        </span>
+      <div class="mlimi-starters">
+        <button type="button" class="mlimi-chip" onclick="submitQuickQuestion(this.innerText)">
+          {% if lang == 'ch' %}Ulimi ndi chiyani?{% elif lang == 'tum' %}Ulimi ni chichi?{% else %}What is agriculture?{% endif %}
+        </button>
+        <button type="button" class="mlimi-chip" onclick="submitQuickQuestion(this.innerText)">
+          {% if lang == 'ch' %}Ndidzale liti chimanga ngati mvula yachedwa?{% elif lang == 'tum' %}Kasi ningapanda pawuli ngoma usange mvula yachedwa?{% else %}How many bags of NPK and Urea for 2 acres of maize?{% endif %}
+        </button>
+        <button type="button" class="mlimi-chip" onclick="submitQuickQuestion(this.innerText)">
+          {% if lang == 'ch' %}Kodi mtengo wa MWK 750/kg pa chimanga ndi wopindulitsa?{% elif lang == 'tum' %}Kasi mtengo wa MWK 750/kg pa ngoma uli na phindu?{% else %}Why are lower maize leaves turning yellow?{% endif %}
+        </button>
+        <button type="button" class="mlimi-chip" onclick="submitQuickQuestion(this.innerText)">
+          {% if lang == 'ch' %}Ndisunge chimanga m'matumba a PICS kapena ndigulitse tsopano?{% elif lang == 'tum' %}Kasi inshuwaransi yane yili wuli?{% else %}How do I prevent late blight in tomatoes?{% endif %}
+        </button>
       </div>
     </div>
+    {% endif %}
 
-    <!-- Active Plan & Break-Even Metric Chips -->
-    <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
-      <span class="text-cream/60 text-[11px] uppercase tracking-wider font-semibold mr-1">Active Benchmark Floors:</span>
-      {% if break_evens %}
-        {% for be in break_evens %}
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-forest-800/80 border border-white/10 text-cream/90 font-mono text-[11px]">
-            <span class="text-purple-300 font-bold font-sans">{{ be.crop_name }}:</span>
-            <span class="font-bold text-cream">MWK {{ be.break_even_price|floatformat:2 }}/kg</span>
-          </div>
-        {% endfor %}
+    <!-- Persisted Conversation History -->
+    {% for msg in chat_history %}
+      {% if msg.role == 'user' %}
+      <div class="mlimi-turn-user">
+        <div class="mlimi-user-bubble" data-advisory-line data-role="user">{{ msg.content }}</div>
+      </div>
       {% else %}
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-forest-800/80 border border-white/10 text-cream/90 font-mono text-[11px]">
-          <span class="text-purple-300 font-bold font-sans">Maize:</span>
-          <span class="font-bold text-cream">MWK 47.50/kg</span>
+      <div class="mlimi-turn-bot">
+        <div class="mlimi-bot-avatar">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
         </div>
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-forest-800/80 border border-white/10 text-cream/90 font-mono text-[11px]">
-          <span class="text-purple-300 font-bold font-sans">Soybeans:</span>
-          <span class="font-bold text-cream">MWK 96.56/kg</span>
+        <div class="mlimi-bot-body" data-advisory-line data-role="assistant">
+          {% if msg.category == 'off_topic' %}
+          <div class="mlimi-offtopic-note">Agriculture Only</div>
+          {% endif %}
+          <div class="js-md-saved">{{ msg.content }}</div>
+          <div class="mlimi-actions">
+            <button type="button" class="mlimi-mini-btn" title="Listen" data-audio="{{ msg.audio_text|default:msg.content }}" data-lang="{{ msg.lang }}" onclick="speakAdvisoryText(this, this.getAttribute('data-audio'), this.getAttribute('data-lang'))">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Listen
+            </button>
+            <button type="button" class="mlimi-mini-btn" title="Copy" data-copy="{{ msg.content }}" onclick="copyReplyText(this)">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+            </button>
+            {% if msg.context_used %}
+            <span class="mlimi-src-line hidden sm:inline">{{ msg.context_used|join:" · " }}</span>
+            {% endif %}
+          </div>
         </div>
+      </div>
       {% endif %}
-      {% if active_plan %}
-        <span class="text-[11px] text-cream/50 ml-auto hidden lg:inline">
-          Plan: {{ active_plan.name }}
-        </span>
-      {% endif %}
-    </div>
-  </div>
+    {% endfor %}
 
-  <!-- 4 Agronomic Foundation Cards -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-
-    <!-- Card 1: Soil & Moisture -->
-    <div class="fp-card p-5 sm:p-6 space-y-3 hover:border-purple-500/40 transition-colors">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5 text-leaf">
-          <div class="w-8 h-8 rounded-lg bg-leaf/15 flex items-center justify-center shrink-0">
-            <i data-lucide="layers" class="w-4 h-4"></i>
-          </div>
-          <h3 class="text-sm font-bold text-cream">
-            {% if lang == 'ch' %}1. Kusamalira Nthaka ndi Chinyezi{% else %}1. Soil Health & Moisture Preservation{% endif %}
-          </h3>
-        </div>
-        <span class="text-[10px] uppercase font-bold text-leaf bg-leaf/10 px-2 py-0.5 rounded border border-leaf/20">
-          Conservation
-        </span>
+    <!-- Subtle Thinking Row -->
+    <div id="typingIndicator" class="hidden mlimi-turn-bot">
+      <div class="mlimi-bot-avatar">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
       </div>
-      <p class="text-xs text-cream/80 leading-relaxed">
-        {{ insights.soil_strategy }}
-      </p>
-      <div class="pt-2 text-[11px] text-muted flex items-center gap-2 border-t border-white/5">
-        <i data-lucide="check" class="w-3.5 h-3.5 text-leaf"></i>
-        <span>{% if lang == 'ch' %}Tetezani nthaka isatengedwe ndi madzi mwa maenje a Sasakawa{% else %}Tied ridging reduces surface runoff by 40% on sandy loam{% endif %}</span>
-      </div>
-    </div>
-
-    <!-- Card 2: Split Fertilizer Micro-Dosing -->
-    <div class="fp-card p-5 sm:p-6 space-y-3 hover:border-purple-500/40 transition-colors">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5 text-sky-400">
-          <div class="w-8 h-8 rounded-lg bg-sky-400/15 flex items-center justify-center shrink-0">
-            <i data-lucide="flask-round" class="w-4 h-4"></i>
-          </div>
-          <h3 class="text-sm font-bold text-cream">
-            {% if lang == 'ch' %}2. Kuthira Fetereza Mwaluso (Split-Dosing){% else %}2. Precision Split Fertilizer Schedule{% endif %}
-          </h3>
-        </div>
-        <span class="text-[10px] uppercase font-bold text-sky-400 bg-sky-400/10 px-2 py-0.5 rounded border border-sky-400/20">
-          Nutrients
-        </span>
-      </div>
-      <p class="text-xs text-cream/80 leading-relaxed">
-        {{ insights.fertilizer_schedule }}
-      </p>
-      <div class="pt-2 text-[11px] text-muted flex items-center gap-2 border-t border-white/5">
-        <i data-lucide="check" class="w-3.5 h-3.5 text-sky-400"></i>
-        <span>{% if lang == 'ch' %}Thirani nthawi ya m'mawa mvula ikangoyamba kugwa{% else %}Prevents nitrogen volatilization and nitrate leaching losses{% endif %}</span>
-      </div>
-    </div>
-
-    <!-- Card 3: Fall Armyworm Early Warning & Defense -->
-    <div class="fp-card p-5 sm:p-6 space-y-3 hover:border-purple-500/40 transition-colors">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5 text-rose-400">
-          <div class="w-8 h-8 rounded-lg bg-rose-400/15 flex items-center justify-center shrink-0">
-            <i data-lucide="bug" class="w-4 h-4"></i>
-          </div>
-          <h3 class="text-sm font-bold text-cream">
-            {% if lang == 'ch' %}3. Chenjezo la Mbozi ya Fall Armyworm{% else %}3. Fall Armyworm Integrated Defense{% endif %}
-          </h3>
-        </div>
-        <span class="text-[10px] uppercase font-bold text-rose-400 bg-rose-400/10 px-2 py-0.5 rounded border border-rose-400/20">
-          Biosecurity
-        </span>
-      </div>
-      <p class="text-xs text-cream/80 leading-relaxed">
-        {{ insights.pest_alert }}
-      </p>
-      <div class="pt-2 text-[11px] text-muted flex items-center gap-2 border-t border-white/5">
-        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-rose-400"></i>
-        <span>{% if lang == 'ch' %}Chitapo kanthu mbozi isanalowe m'kati mwenimweni mwa mphuno{% else %}Intervene during Instar 1-2 before deep funnel boring{% endif %}</span>
-      </div>
-    </div>
-
-    <!-- Card 4: Intercropping & Biological Insurance -->
-    <div class="fp-card p-5 sm:p-6 space-y-3 hover:border-purple-500/40 transition-colors">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5 text-amber-400">
-          <div class="w-8 h-8 rounded-lg bg-amber-400/15 flex items-center justify-center shrink-0">
-            <i data-lucide="sprout" class="w-4 h-4"></i>
-          </div>
-          <h3 class="text-sm font-bold text-cream">
-            {% if lang == 'ch' %}4. Kusakaniza Mbewu (Intercropping){% else %}4. Intercropping & Biological De-Risking{% endif %}
-          </h3>
-        </div>
-        <span class="text-[10px] uppercase font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
-          Diversification
-        </span>
-      </div>
-      <p class="text-xs text-cream/80 leading-relaxed">
-        {{ insights.intercropping }}
-      </p>
-      <div class="pt-2 text-[11px] text-muted flex items-center gap-2 border-t border-white/5">
-        <i data-lucide="check" class="w-3.5 h-3.5 text-amber-400"></i>
-        <span>{% if lang == 'ch' %}Mtedza umapatsa chimanga nayitrojeni waulere m'munda{% else %}Fixes up to 40 kg N/ha naturally and suppresses Striga weed{% endif %}</span>
+      <div class="flex items-center gap-1.5 pt-2.5">
+        <span class="mlimi-dot"></span>
+        <span class="mlimi-dot"></span>
+        <span class="mlimi-dot"></span>
       </div>
     </div>
 
   </div>
 
-  <!-- Interactive Mlimi AI Console Workspace -->
-  <div class="fp-card border-purple-500/30 overflow-hidden shadow-2xl">
-
-    <!-- Console Header -->
-    <div class="bg-forest-950/80 border-b border-white/10 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-purple-600/20 text-purple-300 flex items-center justify-center font-bold border border-purple-500/30 shrink-0">
-          <i data-lucide="message-square" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-sm font-bold text-cream">
-              {% if lang == 'ch' %}Mlimi AI Console: Kambiranani ndi Mlangizi Wanu{% else %}Mlimi AI Console: Interactive Agronomic Copilot{% endif %}
-            </h2>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-leaf/20 text-leaf border border-leaf/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-leaf"></span>
-              Ready
-            </span>
-          </div>
-          <p class="text-xs text-cream/60">
-            {% if lang == 'ch' %}
-              Funsani mafunso okhudza nthawi yodzala, fetereza, mbozi, kapena mtengo wogulitsira.
-            {% else %}
-              Ask questions regarding planting dates, fertilizer protocols, pest management, or market margins.
-            {% endif %}
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button type="button" id="fp-download-advisory" class="fp-btn-ghost text-xs text-purple-300 hover:text-purple-200 border border-purple-500/30 flex items-center gap-1.5 py-1.5 px-2.5" title="Download thread as text transcript">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span>{% if lang == 'ch' %}Tsitsani Uphungu (TXT){% else %}Download Advisory{% endif %}</span>
+  <!-- ═══ FLOATING PILL COMPOSER ═══ -->
+  <div class="mlimi-composer-wrap">
+    <form id="mlimiChatForm" onsubmit="handleChatSubmit(event)">
+      {% csrf_token %}
+      <div class="mlimi-composer">
+        <input
+          type="text"
+          id="userMessageInput"
+          autocomplete="off"
+          placeholder="{% if lang == 'ch' %}Funsani Mlimi AI za ulimi...{% elif lang == 'tum' %}Funsani Mlimi AI vya ulimi...{% else %}Ask Mlimi AI anything about agriculture…{% endif %}"
+        >
+        <button type="button" id="micBtn" onclick="toggleVoiceInput()" class="mlimi-mini-btn !p-2 !rounded-full" title="Voice input">
+          <i data-lucide="mic" class="w-4 h-4"></i>
         </button>
-        <button type="button" onclick="clearChatThread()" class="fp-btn-ghost text-xs text-cream/70 hover:text-cream flex items-center gap-1.5 py-1.5 px-2.5">
-          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-          <span>Clear Thread</span>
+        <button type="submit" id="sendBtn" class="mlimi-send-btn" title="Send">
+          <i data-lucide="arrow-up" class="w-4 h-4"></i>
         </button>
       </div>
-    </div>
-
-    <!-- Quick Categorized Topic Ribbon -->
-    <div class="bg-forest-900/60 border-b border-white/5 px-4 sm:px-6 py-2.5 overflow-x-auto">
-      <div class="flex items-center gap-2 min-w-max">
-        <span class="text-[11px] font-semibold text-cream/50 uppercase tracking-wider mr-1">
-          {% if lang == 'ch' %}Mitundu ya Mafunso:{% else %}Quick Topics:{% endif %}
-        </span>
-        <button type="button" onclick="submitQuickQuestion(this.getAttribute('data-query'))"
-                data-query="{% if lang == 'ch' %}Ndidzale liti chimanga ngati mvula yacedwa?{% else %}When should I plant maize if rains are delayed?{% endif %}"
-                class="text-[11px] font-medium bg-forest-800 hover:bg-forest-700 hover:border-purple-500/40 border border-white/10 px-3 py-1.5 rounded-lg text-cream/80 transition-colors flex items-center gap-1.5">
-          <i data-lucide="calendar" class="w-3 h-3 text-leaf"></i>
-          <span>{% if lang == 'ch' %}Nthawi Yodzala (Rains){% else %}Planting Dates{% endif %}</span>
-        </button>
-        <button type="button" onclick="submitQuickQuestion(this.getAttribute('data-query'))"
-                data-query="{% if lang == 'ch' %}Ndondomeko yothira fetereza wa Urea ndi NPK ndi iti?{% else %}What is the scientific fertilizer schedule for NPK and Urea?{% endif %}"
-                class="text-[11px] font-medium bg-forest-800 hover:bg-forest-700 hover:border-purple-500/40 border border-white/10 px-3 py-1.5 rounded-lg text-cream/80 transition-colors flex items-center gap-1.5">
-          <i data-lucide="flask-round" class="w-3 h-3 text-sky-400"></i>
-          <span>{% if lang == 'ch' %}Fetereza (Split-Urea){% else %}Fertilizer Protocol{% endif %}</span>
-        </button>
-        <button type="button" onclick="submitQuickQuestion(this.getAttribute('data-query'))"
-                data-query="{% if lang == 'ch' %}Nditani ngati mbozi ya Fall Armyworm ioneka m'munda?{% else %}How do I control Fall Armyworm organically and chemically?{% endif %}"
-                class="text-[11px] font-medium bg-forest-800 hover:bg-forest-700 hover:border-purple-500/40 border border-white/10 px-3 py-1.5 rounded-lg text-cream/80 transition-colors flex items-center gap-1.5">
-          <i data-lucide="bug" class="w-3 h-3 text-rose-400"></i>
-          <span>{% if lang == 'ch' %}Mbozi ya FAW (Pests){% else %}Pest Defense{% endif %}</span>
-        </button>
-        <button type="button" onclick="submitQuickQuestion(this.getAttribute('data-query'))"
-                data-query="{% if lang == 'ch' %}Kodi mtengo wa MWK 750/kg ndi wopindulitsa poyerekeza ndi ndalama zomwe ndinawononga?{% else %}Is an offered price of MWK 750/kg profitable against my break-even floor?{% endif %}"
-                class="text-[11px] font-medium bg-forest-800 hover:bg-forest-700 hover:border-purple-500/40 border border-white/10 px-3 py-1.5 rounded-lg text-cream/80 transition-colors flex items-center gap-1.5">
-          <i data-lucide="dollar-sign" class="w-3 h-3 text-emerald-400"></i>
-          <span>{% if lang == 'ch' %}Kusanthula Mtengo 750/kg{% else %}Break-Even Check (750/kg){% endif %}</span>
-        </button>
-        <button type="button" onclick="submitQuickQuestion(this.getAttribute('data-query'))"
-                data-query="{% if lang == 'ch' %}Ndigulitse kuti chimanga pakati pa Mitundu ndi Limbe?{% else %}Where is the best market to sell maize between Mitundu and Limbe?{% endif %}"
-                class="text-[11px] font-medium bg-forest-800 hover:bg-forest-700 hover:border-purple-500/40 border border-white/10 px-3 py-1.5 rounded-lg text-cream/80 transition-colors flex items-center gap-1.5">
-          <i data-lucide="trending-up" class="w-3 h-3 text-amber-400"></i>
-          <span>{% if lang == 'ch' %}Misika (Mitundu vs Limbe){% else %}Market Arbitrage{% endif %}</span>
-        </button>
-        <button type="button" onclick="submitQuickQuestion(this.getAttribute('data-query'))"
-                data-query="{% if lang == 'ch' %}Kodi kusakaniza chimanga ndi mtedza wa CG7 kumandipatsa phindu lanji?{% else %}What are the nitrogen and economic benefits of intercropping maize with groundnuts?{% endif %}"
-                class="text-[11px] font-medium bg-forest-800 hover:bg-forest-700 hover:border-purple-500/40 border border-white/10 px-3 py-1.5 rounded-lg text-cream/80 transition-colors flex items-center gap-1.5">
-          <i data-lucide="sprout" class="w-3 h-3 text-leaf"></i>
-          <span>{% if lang == 'ch' %}Kusakaniza Mbewu{% else %}Intercropping{% endif %}</span>
-        </button>
+      <div class="mlimi-footnote">
+        {% if gemini_enabled %}
+          Mlimi AI · Gemini Hybrid · Agriculture only · Verify chemical labels with your AEDO
+        {% else %}
+          Mlimi AI · Offline Mode · Agriculture only · Add <code>GEMINI_API_KEY</code> in <code>.env</code> for full Gemini intelligence
+        {% endif %}
       </div>
-    </div>
-
-    <!-- Live Conversation Thread -->
-    <div id="chatArea" class="p-4 sm:p-6 space-y-5 min-h-[380px] max-h-[540px] overflow-y-auto">
-
-      <!-- Initial Welcome Message from Mlimi AI -->
-      <div class="flex items-start gap-3 sm:gap-4 max-w-3xl">
-        <div class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-md">
-          <i data-lucide="bot" class="w-5 h-5"></i>
-        </div>
-        <div class="flex-1 space-y-2">
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-purple-300 text-xs">Mlimi AI Copilot</span>
-            <span class="text-[10px] text-cream/50 font-mono">AgroGPT-Malawi-v4</span>
-          </div>
-
-          <div class="bg-forest-800/90 rounded-2xl rounded-tl-sm p-4 sm:p-5 text-xs text-cream/90 border border-white/10 space-y-3 shadow-md leading-relaxed" data-advisory-line data-role="assistant">
-            {% if lang == 'ch' %}
-              <p class="font-semibold text-cream">
-                Moni! Ndine Mlimi AI, mlangizi wanu wanzeru wa ulimi pa {{ farm.name|default:"Munda Wanu" }}.
-              </p>
-              <p>
-                Ndili ndi deta yonse ya munda wanu: hekitala {{ farm.total_land_ha|floatformat:1 }} ha, nthaka ya {{ farm.get_soil_type_display }}, ndi ndalama zomwe munakonzekera pogwiritsa ntchito Dongosolo la Ulimi.
-              </p>
-              <p>
-                Mukhoza kundifunsa za <strong>nthawi yodzala ngati mvula yachedwa</strong>, <strong>ndondomeko yothira Urea</strong>, <strong>kupewa mbozi ya Fall Armyworm</strong>, kapena <strong>kuwunika ngati mtengo wamalonda ukubweza ndalama zanu</strong>.
-              </p>
-            {% else %}
-              <p class="font-semibold text-cream">
-                Hello! I am Mlimi AI, your autonomous agricultural copilot calibrated for {{ farm.name|default:"Your Farm" }}.
-              </p>
-              <p>
-                I have fully ingested your operational telemetry: {{ farm.total_land_ha|floatformat:1 }} ha holding, {{ farm.get_soil_type_display }} horizon in {{ farm.location_description }}, and your active seasonal crop plan break-even cost floors.
-              </p>
-              <p>
-                Feel free to ask about <strong>effective rainfall planting windows</strong>, <strong>split-nitrogen top-dressing</strong>, <strong>integrated pest thresholds</strong>, or <strong>margin evaluations against market bids</strong>.
-              </p>
-            {% endif %}
-
-            <!-- Speech Listen Button -->
-            <div class="pt-2 flex items-center gap-3 border-t border-white/10">
-              <button type="button"
-                      onclick="speakAdvisoryText(this, `{% if lang == 'ch' %}Moni, ndine Mlimi AI. Ndili wokonzeka kukuthandizani pa nkhani za nthawi yodzala, fetereza, matenda a mbewu, ndi mitengo ya msika pa munda wanu wa {{ farm.name }}.{% else %}Hello, I am Mlimi AI. I am ready to assist with planting schedules, split fertilizer timing, pest management, and break-even pricing for {{ farm.name }}.{% endif %}`, '{{ lang }}')"
-                      class="fp-btn-ghost text-xs text-purple-300 hover:text-purple-200 py-1 px-2.5 rounded-lg border border-purple-500/30 flex items-center gap-1.5">
-                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-                <span>{% if lang == 'ch' %}Mvetserani Uthenga (Audio){% else %}Listen to Advisory (Audio){% endif %}</span>
-              </button>
-              <span class="text-[10px] text-cream/50">Oral speech synthesizer ready</span>
-            </div>
-          </div>
-
-          <!-- Starter Suggestion Chips -->
-          <div class="flex flex-wrap gap-1.5 pt-1">
-            <button type="button" onclick="submitQuickQuestion(this.innerText)"
-                    class="text-[11px] bg-forest-900/80 hover:bg-forest-700 border border-white/10 hover:border-purple-500/40 px-2.5 py-1 rounded-md text-cream/75 transition-colors">
-              {% if lang == 'ch' %}Ndidzale liti chimanga ngati mvula yacedwa?{% else %}When should I plant maize if rains are delayed?{% endif %}
-            </button>
-            <button type="button" onclick="submitQuickQuestion(this.innerText)"
-                    class="text-[11px] bg-forest-900/80 hover:bg-forest-700 border border-white/10 hover:border-purple-500/40 px-2.5 py-1 rounded-md text-cream/75 transition-colors">
-              {% if lang == 'ch' %}Kodi mtedza wa CG7 umafunika fetereza wanji?{% else %}What fertilizer is recommended for CG7 groundnuts?{% endif %}
-            </button>
-            <button type="button" onclick="submitQuickQuestion(this.innerText)"
-                    class="text-[11px] bg-forest-900/80 hover:bg-forest-700 border border-white/10 hover:border-purple-500/40 px-2.5 py-1 rounded-md text-cream/75 transition-colors">
-              {% if lang == 'ch' %}Kodi mtengo wa MWK 750/kg ndi wopindulitsa?{% else %}Is an offered price of MWK 750/kg profitable for me?{% endif %}
-            </button>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Real-time Loading / Thinking Indicator -->
-    <div id="typingIndicator" class="hidden px-6 py-3 border-t border-white/5 bg-forest-950/40">
-      <div class="flex items-center gap-3">
-        <div class="w-7 h-7 rounded-lg bg-purple-600/30 text-purple-300 flex items-center justify-center shrink-0">
-          <i data-lucide="loader" class="w-4 h-4 animate-spin"></i>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-cream/70 font-medium">
-            {% if lang == 'ch' %}Mlimi AI ikuwerengera mayankho a pa munda...{% else %}Mlimi AI is calculating agronomic response from farm telemetry...{% endif %}
-          </span>
-          <div class="flex gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce"></span>
-            <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.2s]"></span>
-            <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce [animation-delay:0.4s]"></span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Interactive Prompt Bar Form -->
-    <div class="bg-forest-950 p-4 sm:p-5 border-t border-white/10">
-      <form id="mlimiChatForm" onsubmit="handleChatSubmit(event)" class="space-y-2">
-        {% csrf_token %}
-        <div class="flex items-center gap-2">
-          <div class="relative flex-1">
-            <input type="text"
-                   id="userMessageInput"
-                   autocomplete="off"
-                   placeholder="{% if lang == 'ch' %}Funsani funso lililonse la ulimi (mwachitsanzo: Kodi ndingapewe bwanji mbozi ya Fall Armyworm?)...{% else %}Ask any agronomic question (e.g., What is my maize break-even price?)...{% endif %}"
-                   class="w-full bg-forest-900 border border-white/15 focus:border-purple-500 rounded-xl px-4 py-3 text-xs sm:text-sm text-cream placeholder-cream/40 focus:outline-none focus:ring-1 focus:ring-purple-500 transition-colors">
-          </div>
-
-          <button type="submit"
-                  id="sendBtn"
-                  class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-4 sm:px-6 py-3 rounded-xl text-xs sm:text-sm flex items-center gap-2 transition-all shrink-0 shadow-lg hover:shadow-purple-600/30 disabled:opacity-50 disabled:cursor-not-allowed">
-            <span>{% if lang == 'ch' %}Funsani{% else %}Ask AI{% endif %}</span>
-            <i data-lucide="send" class="w-4 h-4"></i>
-          </button>
-        </div>
-
-        <div class="flex items-center justify-between text-[11px] text-cream/50 px-1 pt-1">
-          <div class="flex items-center gap-3">
-            <span>Press <kbd class="px-1.5 py-0.5 rounded bg-forest-800 border border-white/10 text-cream/70 font-mono text-[10px]">Enter</kbd> to send</span>
-            <span class="hidden sm:inline">&bull;</span>
-            <span class="hidden sm:inline">Chitedze Agricultural Research Standards</span>
-          </div>
-          <span class="text-purple-300/80 font-mono text-[10px]">
-            Lang: <span class="uppercase font-bold">{% if lang == 'ch' %}Chichewa{% else %}English{% endif %}</span>
-          </span>
-        </div>
-      </form>
-    </div>
-
+    </form>
   </div>
 
 </div>
 
-<!-- Interactive Client-side Scripting -->
 <script>
   const CURRENT_LANG = "{{ lang|default:'ch' }}";
   const CHAT_API_URL = "{% url 'innovation:mlimi_chat_api' %}";
+  const CLEAR_API_URL = "{% url 'innovation:mlimi_clear_chat' %}";
+
+  function toggleContextDrawer() {
+    const el = document.getElementById('mlimi-context-drawer');
+    if (el) el.classList.toggle('is-open');
+  }
 
   function getCookie(name) {
-    let cookieValue = null;
+    let val = null;
     if (document.cookie && document.cookie !== '') {
-      const cookies = document.cookie.split(';');
-      for (let i = 0; i < cookies.length; i++) {
-        const cookie = cookies[i].trim();
-        if (cookie.substring(0, name.length + 1) === (name + '=')) {
-          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-          break;
-        }
+      for (const c of document.cookie.split(';')) {
+        const t = c.trim();
+        if (t.startsWith(name + '=')) { val = decodeURIComponent(t.slice(name.length + 1)); break; }
       }
     }
-    return cookieValue;
+    return val;
   }
 
   function escapeHtml(text) {
-    const map = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;'
-    };
-    return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+    return String(text || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
   }
 
   function formatMarkdown(text) {
     if (!text) return '';
     let html = escapeHtml(text);
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
 
-    // Bold text: **text**
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-cream">$1</strong>');
-
-    // Italics text: *text*
-    html = html.replace(/\*(.*?)\*/g, '<em class="italic text-cream/90">$1</em>');
-
-    // Bullet lists: - item or * item
     const lines = html.split('\n');
     let inList = false;
-    let formattedLines = [];
-
+    const out = [];
     for (let i = 0; i < lines.length; i++) {
-      let line = lines[i];
-      let trimmed = line.trim();
-
+      const trimmed = lines[i].trim();
       if (trimmed.startsWith('- ') || trimmed.startsWith('&bull; ')) {
-        if (!inList) {
-          formattedLines.push('<ul class="list-disc pl-5 space-y-1 my-2">');
-          inList = true;
-        }
-        formattedLines.push(`<li>${trimmed.substring(2)}</li>`);
+        if (!inList) { out.push('<ul>'); inList = true; }
+        out.push('<li>' + trimmed.substring(2) + '</li>');
       } else {
-        if (inList) {
-          formattedLines.push('</ul>');
-          inList = false;
-        }
-        if (trimmed.length > 0) {
-          formattedLines.push(`<p class="my-1.5">${line}</p>`);
-        } else {
-          formattedLines.push('<div class="h-2"></div>');
-        }
+        if (inList) { out.push('</ul>'); inList = false; }
+        if (trimmed.length > 0) out.push('<p>' + trimmed + '</p>');
       }
     }
-    if (inList) {
-      formattedLines.push('</ul>');
-    }
-
-    return formattedLines.join('');
+    if (inList) out.push('</ul>');
+    return out.join('');
   }
 
   function scrollToBottom() {
     const chat = document.getElementById('chatArea');
-    if (chat) {
-      chat.scrollTop = chat.scrollHeight;
-    }
+    if (chat) chat.scrollTop = chat.scrollHeight;
   }
 
   function submitQuickQuestion(query) {
     const input = document.getElementById('userMessageInput');
     if (!input || !query) return;
-    input.value = query;
+    input.value = query.trim();
     handleChatSubmit(new Event('submit'));
   }
 
-  function clearChatThread() {
+  async function clearChatThread() {
+    try {
+      const csrfToken = getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]')?.value || '');
+      await fetch(CLEAR_API_URL, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } });
+    } catch (_) {}
     window.location.reload();
+  }
+
+  function copyReplyText(btn) {
+    const txt = btn.getAttribute('data-copy') || '';
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(txt).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i> Copied';
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => { btn.innerHTML = orig; if (window.lucide) lucide.createIcons(); }, 1800);
+    });
   }
 
   function speakAdvisoryText(btn, audioText, lang) {
     if (window.FarmPulseAudio && typeof window.FarmPulseAudio.speak === 'function') {
       window.FarmPulseAudio.speak(audioText, lang || CURRENT_LANG, btn);
-    } else {
-      alert("Audio speech synthesis is initializing. Please try again.");
     }
+  }
+
+  let _recog = null;
+  function toggleVoiceInput() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const micBtn = document.getElementById('micBtn');
+    const input = document.getElementById('userMessageInput');
+    if (!SR) { alert('Voice input is not supported in this browser. Try Chrome or Edge.'); return; }
+    if (_recog) { _recog.stop(); _recog = null; micBtn?.classList.remove('text-rose-400'); return; }
+    _recog = new SR();
+    _recog.lang = CURRENT_LANG === 'en' ? 'en-US' : 'ny-MW';
+    _recog.interimResults = false;
+    micBtn?.classList.add('text-rose-400');
+    _recog.onresult = (ev) => { if (input && ev.results[0]?.[0]) input.value = ev.results[0][0].transcript; };
+    _recog.onend = () => { _recog = null; micBtn?.classList.remove('text-rose-400'); };
+    _recog.onerror = () => { _recog = null; micBtn?.classList.remove('text-rose-400'); };
+    _recog.start();
   }
 
   async function handleChatSubmit(e) {
     if (e && e.preventDefault) e.preventDefault();
-
     const input = document.getElementById('userMessageInput');
     const sendBtn = document.getElementById('sendBtn');
     const chatArea = document.getElementById('chatArea');
     const indicator = document.getElementById('typingIndicator');
+    const welcome = document.getElementById('mlimi-welcome');
 
     const message = input.value.trim();
     if (!message) return;
+    if (welcome) welcome.remove();
 
-    // Disable input while processing
     input.value = '';
     input.disabled = true;
     sendBtn.disabled = true;
 
-    // Append User Message Bubble
-    const userDiv = document.createElement('div');
-    userDiv.className = "flex items-start gap-3 justify-end max-w-3xl ml-auto";
-    userDiv.innerHTML = `
-      <div class="space-y-1 text-right">
-        <span class="text-[10px] text-cream/50 mr-2">You (Farmer)</span>
-        <div class="bg-purple-600 text-white rounded-2xl rounded-tr-sm p-3.5 text-xs sm:text-sm max-w-xl shadow-md text-left leading-relaxed" data-advisory-line data-role="user">
-          ${escapeHtml(message)}
-        </div>
-      </div>
-      <div class="w-8 h-8 rounded-xl bg-leaf text-forest-900 flex items-center justify-center font-bold text-xs shrink-0 shadow">
-        <i data-lucide="user" class="w-4 h-4"></i>
-      </div>
-    `;
-    chatArea.appendChild(userDiv);
-    if (window.lucide) lucide.createIcons();
-    scrollToBottom();
+    const userRow = document.createElement('div');
+    userRow.className = 'mlimi-turn-user';
+    userRow.innerHTML = `<div class="mlimi-user-bubble" data-advisory-line data-role="user">${escapeHtml(message)}</div>`;
+    chatArea.insertBefore(userRow, indicator);
 
-    // Show thinking indicator
     indicator.classList.remove('hidden');
     scrollToBottom();
 
     try {
-      const csrfToken = getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
-
+      const csrfToken = getCookie('csrftoken') || (document.querySelector('[name=csrfmiddlewaretoken]')?.value || '');
       const response = await fetch(CHAT_API_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': csrfToken,
-        },
-        body: JSON.stringify({
-          message: message,
-          lang: CURRENT_LANG
-        })
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({ message: message, lang: CURRENT_LANG })
       });
 
       const contentType = response.headers.get('content-type') || '';
-      let data;
-      if (contentType.includes('application/json')) {
-        data = await response.json();
-      } else {
-        const text = await response.text();
-        if (response.status === 403 || text.includes('login') || text.includes('CSRF')) {
-          throw new Error(CURRENT_LANG === 'ch' ? "Nthawi yanu yatha (Session expired). Chonde tsegulaninso tsambali." : "Your session has expired. Please refresh the page to log in.");
-        } else {
-          throw new Error(CURRENT_LANG === 'ch' ? "Pakhala vuto pa seva (" + response.status + "). Chonde tsegulaninso tsambali." : "Server error (" + response.status + "). Please refresh the page.");
-        }
+      if (!contentType.includes('application/json')) {
+        throw new Error(response.status === 403 ? 'Session expired — please refresh.' : 'Server error (' + response.status + ').');
       }
+      const data = await response.json();
       indicator.classList.add('hidden');
+      if (!response.ok || !data.success) throw new Error(data.error || 'Failed to reach Mlimi AI.');
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Failed to reach Mlimi AI engine.');
-      }
+      const formatted = formatMarkdown(data.reply);
+      const audioClean = (data.audio_text || data.reply || '').replace(/[\r\n]+/g, ' ').replace(/[*_#`]/g, '');
+      const srcLine = (data.context_used && data.context_used.length)
+        ? `<span class="mlimi-src-line hidden sm:inline">${escapeHtml(data.context_used.join(' · '))}</span>`
+        : '';
 
-      // Format AI Reply
-      const formattedContent = formatMarkdown(data.reply);
-      const audioTextClean = (data.audio_text || data.reply || '').replace(/[\r\n]+/g, ' ').replace(/[*_#]/g, '');
-
-      // Build Context Tags HTML
-      let contextTagsHtml = '';
-      if (data.context_used && data.context_used.length > 0) {
-        contextTagsHtml = `
-          <div class="pt-2 border-t border-white/10 flex flex-wrap items-center gap-1.5 text-[10px] text-cream/60">
-            <span class="font-mono text-purple-300 font-semibold">Evidence:</span>
-            ${data.context_used.map(c => `<span class="bg-forest-900 px-2 py-0.5 rounded border border-white/5">${escapeHtml(c)}</span>`).join('')}
+      const botRow = document.createElement('div');
+      botRow.className = 'mlimi-turn-bot';
+      botRow.innerHTML = `
+        <div class="mlimi-bot-avatar"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></div>
+        <div class="mlimi-bot-body" data-advisory-line data-role="assistant">
+          ${data.category === 'off_topic' ? '<div class="mlimi-offtopic-note">Agriculture Only</div>' : ''}
+          <div>${formatted}</div>
+          <div class="mlimi-actions">
+            <button type="button" class="mlimi-mini-btn" data-audio="${escapeHtml(audioClean)}" data-lang="${escapeHtml(data.lang || CURRENT_LANG)}" onclick="speakAdvisoryText(this, this.getAttribute('data-audio'), this.getAttribute('data-lang'))">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Listen
+            </button>
+            <button type="button" class="mlimi-mini-btn" data-copy="${escapeHtml(data.reply || '')}" onclick="copyReplyText(this)">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+            </button>
+            ${srcLine}
           </div>
-        `;
-      }
-
-      // Build Follow-up buttons HTML
-      let followupsHtml = '';
-      if (data.suggested_followups && data.suggested_followups.length > 0) {
-        followupsHtml = `
-          <div class="flex flex-wrap gap-1.5 pt-1.5">
-            ${data.suggested_followups.map(f => `
-              <button type="button" onclick="submitQuickQuestion(this.getAttribute('data-q'))"
-                      data-q="${escapeHtml(f)}"
-                      class="text-[11px] bg-forest-900/80 hover:bg-forest-700 border border-white/10 hover:border-purple-500/40 px-2.5 py-1 rounded-md text-cream/75 transition-colors">
-                ${escapeHtml(f)}
-              </button>
-            `).join('')}
-          </div>
-        `;
-      }
-
-      const botDiv = document.createElement('div');
-      botDiv.className = "flex items-start gap-3 sm:gap-4 max-w-3xl";
-      botDiv.innerHTML = `
-        <div class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-md">
-          <i data-lucide="bot" class="w-5 h-5"></i>
-        </div>
-        <div class="flex-1 space-y-2">
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-purple-300 text-xs">Mlimi AI Copilot</span>
-            <span class="text-[10px] text-cream/50 font-mono">Verified Agronomic Model</span>
-          </div>
-
-          <div class="bg-forest-800/90 rounded-2xl rounded-tl-sm p-4 sm:p-5 text-xs text-cream/90 border border-white/10 space-y-3 shadow-md leading-relaxed" data-advisory-line data-role="assistant">
-            <div>${formattedContent}</div>
-
-            ${contextTagsHtml}
-
-            <!-- Speech Listen Button -->
-            <div class="pt-2 flex items-center gap-3 border-t border-white/10">
-              <button type="button"
-                      onclick="speakAdvisoryText(this, ${JSON.stringify(audioTextClean)}, '${CURRENT_LANG}')"
-                      class="fp-btn-ghost text-xs text-purple-300 hover:text-purple-200 py-1 px-2.5 rounded-lg border border-purple-500/30 flex items-center gap-1.5">
-                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-                <span>${CURRENT_LANG === 'ch' ? 'Mvetserani Uthenga (Audio)' : 'Listen to Advisory (Audio)'}</span>
-              </button>
-              <span class="text-[10px] text-cream/50 font-mono uppercase">${data.category || 'Agronomic Advisory'}</span>
-            </div>
-          </div>
-
-          ${followupsHtml}
         </div>
       `;
-
-      chatArea.appendChild(botDiv);
+      chatArea.insertBefore(botRow, indicator);
       if (window.lucide) lucide.createIcons();
       scrollToBottom();
-
     } catch (err) {
       indicator.classList.add('hidden');
-      const errDiv = document.createElement('div');
-      errDiv.className = "p-3 rounded-xl bg-risk-high/15 border border-risk-high/30 text-risk-high text-xs";
-      errDiv.innerText = "Pepani! Pakhala vuto polumikizana ndi Mlimi AI. Chonde yesaninso. (" + err.message + ")";
-      chatArea.appendChild(errDiv);
-      scrollToBottom();
+      const errRow = document.createElement('div');
+      errRow.className = 'mlimi-turn-bot';
+      errRow.innerHTML = `
+        <div class="mlimi-bot-avatar"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i></div>
+        <div class="mlimi-bot-body text-rose-400 text-xs pt-1">${escapeHtml(err.message)}</div>
+      `;
+      chatArea.insertBefore(errRow, indicator);
+      if (window.lucide) lucide.createIcons();
     } finally {
       input.disabled = false;
       sendBtn.disabled = false;
@@ -662,10 +790,13 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', function() {
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.js-md-saved').forEach(el => {
+      el.innerHTML = formatMarkdown(el.textContent || '');
+    });
     if (window.lucide) lucide.createIcons();
-    const input = document.getElementById('userMessageInput');
-    if (input) input.focus();
+    document.getElementById('userMessageInput')?.focus();
+    scrollToBottom();
   });
 </script>
 {% endblock %}

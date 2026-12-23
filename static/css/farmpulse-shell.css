@@ -1,0 +1,736 @@
+/* =========================================================================
+   FarmPulse Malawi — Interactive Movable Sidebar Shell & Command Palette
+   Features:
+   - Collapsible desktop rail (expanded <-> 76px icon rail) with smooth easing
+   - Drag-to-resize sidebar edge (216px - 340px) + snap-to-collapse
+   - Dock side flip (Left <-> Right) persisted in localStorage
+   - Animated accordion groups & rotating chevrons
+   - Unclipped floating rail tooltips
+   - Top scroll progress hairline & Ctrl+K Command Palette
+   - Full Forest & Sunlight high-contrast theme parity
+   ========================================================================= */
+
+:root {
+  --sb-width: 256px;
+  --sb-rail-width: 76px;
+  --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.sb-collapsed {
+  --sb-width: var(--sb-rail-width);
+}
+
+/* Desktop dynamic shell positioning */
+@media (min-width: 1024px) {
+  aside#sidebar {
+    width: var(--sb-width);
+    transform: translateX(0) !important;
+    transition: width 0.28s var(--sb-ease), box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    left: 0;
+    right: auto;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: none;
+  }
+
+  .fp-app-shell {
+    padding-left: var(--sb-width);
+    padding-right: 0;
+    transition: padding-left 0.28s var(--sb-ease), padding-right 0.28s var(--sb-ease);
+  }
+
+  /* Right-docked mode */
+  html.sb-right aside#sidebar {
+    left: auto;
+    right: 0;
+    border-right: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  html.sb-right .fp-app-shell {
+    padding-left: 0;
+    padding-right: var(--sb-width);
+  }
+}
+
+/* Disable transitions while actively dragging edge for 1:1 pointer response */
+html.sb-resizing aside#sidebar,
+html.sb-resizing .fp-app-shell {
+  transition: none !important;
+  user-select: none !important;
+}
+
+html.sb-resizing {
+  cursor: col-resize !important;
+}
+
+/* Mobile drawer polish */
+@media (max-width: 1023px) {
+  aside#sidebar {
+    width: min(84vw, 288px);
+    transition: transform 0.3s var(--sb-ease), box-shadow 0.3s ease;
+    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.55);
+  }
+  html.sb-right aside#sidebar {
+    left: auto;
+    right: 0;
+  }
+  #sb-collapse-btn,
+  #sb-resizer,
+  #sb-dock-flip-btn {
+    display: none !important;
+  }
+}
+
+/* Subtle ambient glow inside dark sidebar */
+aside#sidebar {
+  background-image:
+    radial-gradient(ellipse 130% 35% at 20% 0%, rgba(143, 203, 98, 0.14), transparent 65%),
+    radial-gradient(ellipse 120% 30% at 80% 100%, rgba(79, 183, 217, 0.07), transparent 60%);
+}
+
+html.theme-sunlight aside#sidebar {
+  background-image:
+    radial-gradient(ellipse 130% 32% at 20% 0%, rgba(22, 163, 74, 0.06), transparent 65%) !important;
+  box-shadow: 4px 0 24px -10px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.theme-sunlight.sb-right aside#sidebar {
+  border-left: 1px solid #E2E8F0 !important;
+  border-right: none !important;
+  box-shadow: -4px 0 24px -10px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Sleek ultra-thin sidebar scrollbar */
+#sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(143, 203, 98, 0.25) transparent;
+}
+#sidebar nav::-webkit-scrollbar {
+  width: 5px;
+}
+#sidebar nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+#sidebar nav::-webkit-scrollbar-thumb {
+  background: rgba(143, 203, 98, 0.22);
+  border-radius: 999px;
+}
+#sidebar nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(143, 203, 98, 0.45);
+}
+html.theme-sunlight #sidebar nav::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+}
+
+/* Floating collapse seam button */
+#sb-collapse-btn {
+  position: absolute;
+  top: 22px;
+  right: -13px;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0A3325;
+  border: 1px solid rgba(143, 203, 98, 0.42);
+  color: #8FCB62;
+  box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.45);
+  z-index: 50;
+  cursor: pointer;
+  transition: transform 0.25s var(--sb-ease), background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+#sb-collapse-btn:hover {
+  background: #8FCB62;
+  color: #041B14;
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgba(143, 203, 98, 0.18), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+#sb-collapse-btn .sb-collapse-icon {
+  transition: transform 0.28s var(--sb-ease);
+}
+
+html.sb-collapsed #sb-collapse-btn .sb-collapse-icon {
+  transform: rotate(180deg);
+}
+
+html.sb-right #sb-collapse-btn {
+  right: auto;
+  left: -13px;
+}
+
+html.sb-right #sb-collapse-btn .sb-collapse-icon {
+  transform: rotate(180deg);
+}
+
+html.sb-right.sb-collapsed #sb-collapse-btn .sb-collapse-icon {
+  transform: rotate(0deg);
+}
+
+html.theme-sunlight #sb-collapse-btn {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  color: #15803D;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+}
+
+html.theme-sunlight #sb-collapse-btn:hover {
+  background: #16A34A;
+  border-color: #15803D;
+  color: #FFFFFF;
+}
+
+/* Drag-to-resize edge rail */
+#sb-resizer {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 45;
+  touch-action: none;
+}
+
+html.sb-right #sb-resizer {
+  right: auto;
+  left: -3px;
+}
+
+#sb-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background-color 0.2s ease;
+}
+
+#sb-resizer:hover::after,
+html.sb-resizing #sb-resizer::after {
+  background: linear-gradient(180deg, transparent 5%, #8FCB62 30%, #4FB7D9 70%, transparent 95%);
+}
+
+html.theme-sunlight #sb-resizer:hover::after,
+html.theme-sunlight.sb-resizing #sb-resizer::after {
+  background: linear-gradient(180deg, transparent 5%, #16A34A 30%, #0284C7 70%, transparent 95%);
+}
+
+/* Tactile link micro-interactions & glowing active bar */
+#sidebar .sb-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  overflow: hidden;
+  transition: transform 0.18s var(--sb-ease), background-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+
+#sidebar .sb-link:hover {
+  transform: translateX(3px);
+}
+
+#sidebar .sb-link.fp-nav-item-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: #8FCB62;
+  box-shadow: 0 0 10px rgba(143, 203, 98, 0.85);
+}
+
+html.theme-sunlight #sidebar .sb-link.fp-nav-item-active::before {
+  background: #16A34A;
+  box-shadow: none;
+}
+
+#sidebar .sb-icon-box {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.22s var(--sb-ease), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#sidebar .sb-link:hover .sb-icon-box {
+  transform: scale(1.09) rotate(-4deg);
+}
+
+/* 2x2 Power Dock tiles with subtle sheen */
+#sidebar .sb-dock-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  overflow: hidden;
+  transition: transform 0.2s var(--sb-ease), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#sidebar .sb-dock-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.08) 50%, transparent 80%);
+  transform: translateX(-100%);
+  transition: transform 0.55s var(--sb-ease);
+  pointer-events: none;
+}
+
+#sidebar .sb-dock-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(143, 203, 98, 0.45);
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.45);
+}
+
+#sidebar .sb-dock-tile:hover::after {
+  transform: translateX(100%);
+}
+
+#sidebar .sb-dock-tile.is-active {
+  border-color: #16A34A;
+  background: rgba(22, 163, 74, 0.16);
+  box-shadow: 0 6px 18px -6px rgba(22, 163, 74, 0.45);
+}
+
+html.theme-sunlight #sidebar .sb-dock-tile {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+html.theme-sunlight #sidebar .sb-dock-tile:hover {
+  background: #F1F5F9 !important;
+  border-color: #16A34A !important;
+  box-shadow: 0 6px 16px -6px rgba(22, 163, 74, 0.18) !important;
+}
+
+html.theme-sunlight #sidebar .sb-dock-tile.is-active {
+  background: #DCFCE7 !important;
+  border-color: #16A34A !important;
+  color: #15803D !important;
+}
+
+html.theme-sunlight #sidebar .sb-farm-pill {
+  background: #F0FDF4 !important;
+  border-color: #86EFAC !important;
+  color: #0F172A !important;
+}
+
+html.theme-sunlight #sidebar .sb-farm-menu {
+  background: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+}
+
+/* Smooth animated accordions */
+.sb-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.28s var(--sb-ease), opacity 0.22s ease;
+}
+
+.sb-accordion.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.sb-accordion > .sb-accordion-inner {
+  overflow: hidden;
+}
+
+.sb-chevron {
+  transition: transform 0.25s var(--sb-ease);
+}
+
+.sb-accordion-trigger.is-open .sb-chevron {
+  transform: rotate(180deg);
+}
+
+/* Sidebar Quick-Jump Search Trigger */
+#sidebar .sb-quickjump {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 11px;
+  font-size: 0.75rem;
+  color: rgba(168, 189, 176, 0.85);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+#sidebar .sb-quickjump:hover {
+  border-color: rgba(143, 203, 98, 0.45);
+  color: #F1F5EC;
+  background: rgba(143, 203, 98, 0.08);
+}
+
+html.theme-sunlight #sidebar .sb-quickjump {
+  background: #F8FAFC;
+  border-color: #E2E8F0;
+  color: #475569;
+}
+
+html.theme-sunlight #sidebar .sb-quickjump:hover {
+  background: #F0FDF4;
+  border-color: #16A34A;
+  color: #15803D;
+}
+
+.sb-kbd {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(241, 245, 236, 0.65);
+}
+
+html.theme-sunlight .sb-kbd {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  color: #64748B;
+}
+
+/* =========================================================================
+   Collapsed Desktop Icon-Rail State (html.sb-collapsed)
+   ========================================================================= */
+@media (min-width: 1024px) {
+  html.sb-collapsed aside#sidebar .sb-hide-collapsed {
+    display: none !important;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-brand-row {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-identity-wrap {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-user-row {
+    justify-content: center;
+    padding: 0;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-quickjump {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  html.sb-collapsed aside#sidebar nav {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-link {
+    justify-content: center;
+    padding: 6px;
+    gap: 0;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-link:hover {
+    transform: scale(1.06);
+  }
+
+  html.sb-collapsed aside#sidebar .sb-accordion {
+    display: none !important;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-dock-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-dock-tile {
+    align-items: center;
+    justify-content: center;
+    padding: 9px 4px;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-bottom-bar {
+    flex-direction: column;
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+
+  html.sb-collapsed aside#sidebar .sb-farm-pill {
+    display: none;
+  }
+}
+
+/* Unclipped floating tooltip for collapsed icon rail */
+#sb-rail-tooltip {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #F1F5EC;
+  background: #041B14;
+  border: 1px solid rgba(143, 203, 98, 0.45);
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(-50%) translateX(-4px);
+  transition: opacity 0.14s ease, transform 0.14s var(--sb-ease);
+}
+
+#sb-rail-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+html.theme-sunlight #sb-rail-tooltip {
+  background: #0F172A;
+  color: #FFFFFF;
+  border-color: #16A34A;
+}
+
+/* =========================================================================
+   Top Reading / Scroll Progress Hairline
+   ========================================================================= */
+#fp-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 0%;
+  z-index: 90;
+  pointer-events: none;
+  background: linear-gradient(90deg, #16A34A 0%, #8FCB62 50%, #4FB7D9 100%);
+  box-shadow: 0 0 8px rgba(143, 203, 98, 0.6);
+  transition: width 0.08s linear;
+}
+
+/* =========================================================================
+   Ctrl+K Quick-Jump Command Palette
+   ========================================================================= */
+#fp-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 11vh 16px 16px;
+  background: rgba(2, 10, 7, 0.68);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+#fp-cmd-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#fp-cmd-dialog {
+  width: 100%;
+  max-width: 540px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #08271D;
+  border: 1px solid rgba(143, 203, 98, 0.35);
+  box-shadow: 0 28px 80px -16px rgba(0, 0, 0, 0.75);
+  transform: translateY(-10px) scale(0.97);
+  transition: transform 0.22s var(--sb-ease);
+}
+
+#fp-cmd-backdrop.is-open #fp-cmd-dialog {
+  transform: translateY(0) scale(1);
+}
+
+html.theme-sunlight #fp-cmd-backdrop {
+  background: rgba(15, 23, 42, 0.38);
+}
+
+html.theme-sunlight #fp-cmd-dialog {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  box-shadow: 0 28px 80px -20px rgba(15, 23, 42, 0.3);
+}
+
+.fp-cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.theme-sunlight .fp-cmd-input-row {
+  border-bottom-color: #E2E8F0;
+}
+
+#fp-cmd-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 0.925rem;
+  color: #F1F5EC;
+}
+
+html.theme-sunlight #fp-cmd-input {
+  color: #0F172A;
+}
+
+#fp-cmd-input::placeholder {
+  color: rgba(168, 189, 176, 0.55);
+}
+
+#fp-cmd-list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.fp-cmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 0.8125rem;
+  text-align: left;
+  color: #E2ECE2;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+html.theme-sunlight .fp-cmd-item {
+  color: #1E293B;
+}
+
+.fp-cmd-item.is-selected,
+.fp-cmd-item:hover {
+  background: rgba(143, 203, 98, 0.16);
+  color: #F1F5EC;
+}
+
+html.theme-sunlight .fp-cmd-item.is-selected,
+html.theme-sunlight .fp-cmd-item:hover {
+  background: #DCFCE7;
+  color: #14532D;
+}
+
+.fp-cmd-item-group {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+  font-weight: 700;
+}
+
+.fp-cmd-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 16px;
+  font-size: 11px;
+  color: rgba(168, 189, 176, 0.65);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+html.theme-sunlight .fp-cmd-footer {
+  background: #F8FAFC;
+  border-top-color: #E2E8F0;
+  color: #64748B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  aside#sidebar,
+  .fp-app-shell,
+  .sb-accordion,
+  .sb-chevron,
+  #sb-collapse-btn,
+  #fp-cmd-dialog,
+  #fp-cmd-backdrop {
+    transition: none !important;
+  }
+}
+
+/* Prevent horizontal wobble on phones/tablets without breaking position: sticky */
+html, body {
+  overflow-x: clip;
+}
+
+.fp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile-friendly spacing & notification sheet */
+@media (max-width: 639px) {
+  .fp-card {
+    border-radius: 14px;
+  }
+  #notifications-menu {
+    position: fixed;
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    width: auto !important;
+    max-width: none !important;
+  }
+}
+
+/* =========================================================================
+   Theme-aware & Collapse-aware Sidebar Brand Logos
+   ========================================================================= */
+#sidebar .sb-logo-full-dark  { display: block; }
+#sidebar .sb-logo-full-light { display: none; }
+#sidebar .sb-logo-mark-dark  { display: none; }
+#sidebar .sb-logo-mark-light { display: none; }
+
+html.theme-sunlight #sidebar .sb-logo-full-dark  { display: none; }
+html.theme-sunlight #sidebar .sb-logo-full-light { display: block; }
+
+@media (min-width: 1024px) {
+  html.sb-collapsed #sidebar .sb-logo-full-dark,
+  html.sb-collapsed #sidebar .sb-logo-full-light { display: none !important; }
+  html.sb-collapsed #sidebar .sb-logo-mark-dark  { display: block; }
+  html.theme-sunlight.sb-collapsed #sidebar .sb-logo-mark-dark  { display: none; }
+  html.theme-sunlight.sb-collapsed #sidebar .sb-logo-mark-light { display: block; }
+}

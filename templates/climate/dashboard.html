@@ -103,6 +103,14 @@
         </select>
 
         <a
+          href="{% url 'climate:sync_station_10yr' active_station.station_id %}"
+          class="fp-btn-secondary inline-flex items-center gap-1.5 text-xs !py-1.5 !px-3 font-semibold shrink-0"
+          title="Acquire 10-year historical weather data from this station and recalculate seasonal predictions"
+        >
+          <i data-lucide="database" class="w-3.5 h-3.5 text-leaf"></i> Acquire 10-Yr Data &amp; Predict
+        </a>
+
+        <a
           href="{% url 'climate:sync_station_forecast' active_station.station_id %}"
           class="fp-btn-primary !bg-sky-600 hover:!bg-sky-500 inline-flex items-center gap-1.5 text-xs !py-1.5 !px-3 font-semibold shadow-md shrink-0"
           title="Connects to live station API to refresh ECMWF 14-day numerical predictions"
@@ -181,6 +189,81 @@
       </div>
     </div>
 
+  </section>
+  {% endif %}
+
+  <!-- 10-Year Connected Station Analysis & Seasonal Prediction Engine -->
+  {% if ten_year_prediction.has_data %}
+  <section class="fp-card p-6 space-y-4 border-leaf/30">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-leaf/15 text-leaf border border-leaf/30">
+            <i data-lucide="cpu" class="w-3 h-3"></i> 10-Year Station Predictive Model
+          </span>
+          <span class="text-xs font-mono text-cream/60">{{ ten_year_prediction.years_start }}–{{ ten_year_prediction.years_end }} ({{ ten_year_prediction.years_count }} yrs)</span>
+        </div>
+        <h2 class="text-lg font-display font-bold text-cream mt-1">
+          {{ ten_year_prediction.station_name }} — Seasonal Prediction
+        </h2>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="px-3 py-1 rounded-full text-xs font-bold {% if ten_year_prediction.trend_badge == 'warning' %}bg-amber-500/20 text-amber-300 border border-amber-500/30{% elif ten_year_prediction.trend_badge == 'optimal' %}bg-emerald-500/20 text-emerald-300 border border-emerald-500/30{% else %}bg-sky-500/20 text-sky-300 border border-sky-500/30{% endif %}">
+          {{ ten_year_prediction.trend_label }}
+        </span>
+        <span class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-forest-800/80 border border-white/10 text-leaf">
+          {{ ten_year_prediction.confidence_pct }}% Confidence
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      <div class="p-3.5 rounded-xl bg-forest-800/60 border border-white/10 space-y-1">
+        <span class="text-[10px] text-cream/50 uppercase font-mono block">Predicted Annual Rain</span>
+        <span class="text-xl font-bold font-mono text-leaf block">{{ ten_year_prediction.predicted_annual_mm|floatformat:0|intcomma }} mm</span>
+        <span class="text-[11px] {% if ten_year_prediction.anomaly_pct >= 0 %}text-emerald-400{% else %}text-amber-400{% endif %} font-semibold">
+          {% if ten_year_prediction.anomaly_pct >= 0 %}+{% endif %}{{ ten_year_prediction.anomaly_pct }}% vs 10-yr normal ({{ ten_year_prediction.mean_10yr_annual_mm|floatformat:0 }} mm)
+        </span>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-forest-800/60 border border-white/10 space-y-1">
+        <span class="text-[10px] text-cream/50 uppercase font-mono block">10-Yr Rainfall Trend</span>
+        <span class="text-xl font-bold font-mono text-cream block">
+          {% if ten_year_prediction.slope_mm_yr >= 0 %}+{% endif %}{{ ten_year_prediction.slope_mm_yr }} mm/yr
+        </span>
+        <span class="text-[11px] text-cream/60">
+          Seasonal avg: {{ ten_year_prediction.mean_10yr_season_mm|floatformat:0 }} mm (Nov–Apr)
+        </span>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-forest-800/60 border border-white/10 space-y-1">
+        <span class="text-[10px] text-cream/50 uppercase font-mono block">Jan/Feb Dry-Spell Risk</span>
+        <span class="text-xl font-bold font-mono {% if ten_year_prediction.dry_spell_prob_pct >= 35 %}text-amber-400{% else %}text-emerald-400{% endif %} block">
+          {{ ten_year_prediction.dry_spell_prob_pct }}%
+        </span>
+        <span class="text-[11px] text-cream/60">
+          Avg max gap: {{ ten_year_prediction.avg_jan_feb_spell }} days
+        </span>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-forest-800/60 border border-white/10 space-y-1">
+        <span class="text-[10px] text-cream/50 uppercase font-mono block">Planting &amp; Heat Outlook</span>
+        <span class="text-xl font-bold font-mono {% if ten_year_prediction.planting_ready %}text-emerald-400{% else %}text-sky-400{% endif %} block">
+          {% if ten_year_prediction.planting_ready %}Window Open{% else %}Wait ≥25mm{% endif %}
+        </span>
+        <span class="text-[11px] text-cream/60">
+          14d rain: {{ ten_year_prediction.forecast_rain_14d }} mm &bull; Peak {{ ten_year_prediction.avg_season_tmax }}°C
+        </span>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-xl bg-leaf/10 border border-leaf/25 text-xs text-cream/90 flex items-start gap-3">
+      <i data-lucide="sparkles" class="w-4 h-4 text-leaf shrink-0 mt-0.5"></i>
+      <div>
+        <span class="font-bold text-leaf block mb-0.5">Station-Calibrated Farmer Prediction</span>
+        <p class="leading-relaxed">{{ ten_year_prediction.recommendation }}</p>
+      </div>
+    </div>
   </section>
   {% endif %}
 

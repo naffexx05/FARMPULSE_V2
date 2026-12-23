@@ -22,7 +22,8 @@
     </div>
   </header>
 
-  <div class="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 text-xs text-amber-300/90 flex items-start gap-3">
+  <div
+    class="bg-amber-400/5 border border-amber-400/20 rounded-lg p-4 text-xs text-amber-300/90 flex items-start gap-3">
     <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
     <div>
       <strong>This action completes your Season Journey.</strong>
@@ -35,72 +36,66 @@
     {% csrf_token %}
 
     {% if plan_items %}
-      {% for item in plan_items %}
-        <div class="fp-card p-5 space-y-4">
-          <!-- Crop Header -->
-          <div class="flex items-center gap-3 pb-3 border-b border-white/5">
-            <div class="w-9 h-9 rounded-lg bg-leaf/15 text-leaf flex items-center justify-center">
-              <i data-lucide="wheat" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <div class="font-display text-base font-bold text-cream">{{ item.crop.name }}</div>
-              <div class="text-xs text-muted">Planned: {{ item.area_ha|floatformat:1 }} ha</div>
-            </div>
-            <input type="hidden" name="crop_id" value="{{ item.crop.pk }}">
-          </div>
-
-          <div class="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label class="fp-label" for="area_{{ item.crop.pk }}">Actual Area Harvested (ha)</label>
-              <input id="area_{{ item.crop.pk }}" name="area_{{ item.crop.pk }}"
-                     type="number" step="0.01" min="0" class="fp-input"
-                     placeholder="{{ item.area_ha|floatformat:2 }}" value="{{ item.area_ha|floatformat:2 }}">
-            </div>
-            <div>
-              <label class="fp-label" for="date_{{ item.crop.pk }}">Harvest Date</label>
-              <input id="date_{{ item.crop.pk }}" name="date_{{ item.crop.pk }}"
-                     type="date" class="fp-input" value="{{ today }}">
-            </div>
-            <div>
-              <label class="fp-label" for="yield_{{ item.crop.pk }}">Total Yield (kg)</label>
-              <input id="yield_{{ item.crop.pk }}" name="yield_{{ item.crop.pk }}"
-                     type="number" step="0.1" min="0" class="fp-input"
-                     placeholder="e.g. 3200"
-                     oninput="calcBags(this, '{{ item.crop.pk }}'); calcRevenue('{{ item.crop.pk }}')">
-            </div>
-            <div>
-              <label class="fp-label" for="bags_{{ item.crop.pk }}">Number of 50kg Bags</label>
-              <input id="bags_{{ item.crop.pk }}" name="bags_{{ item.crop.pk }}"
-                     type="number" min="0" class="fp-input"
-                     placeholder="auto-calculated">
-            </div>
-            <div>
-              <label class="fp-label" for="price_{{ item.crop.pk }}">Selling Price (MWK per kg)</label>
-              <input id="price_{{ item.crop.pk }}" name="price_{{ item.crop.pk }}"
-                     type="number" step="0.01" min="0" class="fp-input"
-                     placeholder="e.g. 450"
-                     oninput="calcRevenue('{{ item.crop.pk }}')">
-            </div>
-            <div>
-              <label class="fp-label" for="revenue_{{ item.crop.pk }}">Total Revenue (MWK)</label>
-              <input id="revenue_{{ item.crop.pk }}" name="revenue_{{ item.crop.pk }}"
-                     type="number" step="0.01" min="0" class="fp-input fp-input-highlight"
-                     placeholder="auto-calculated">
-            </div>
-          </div>
-          <div>
-            <label class="fp-label" for="notes_{{ item.crop.pk }}">Notes (optional)</label>
-            <input id="notes_{{ item.crop.pk }}" name="notes_{{ item.crop.pk }}"
-                   type="text" class="fp-input" placeholder="Quality, storage method, buyer...">
-          </div>
+    {% for item in plan_items %}
+    <div class="fp-card p-5 space-y-4">
+      <!-- Crop Header -->
+      <div class="flex items-center gap-3 pb-3 border-b border-white/5">
+        <div class="w-9 h-9 rounded-lg bg-leaf/15 text-leaf flex items-center justify-center">
+          <i data-lucide="wheat" class="w-4 h-4"></i>
         </div>
-      {% endfor %}
-    {% else %}
-      <div class="fp-card p-6 text-center space-y-3">
-        <i data-lucide="info" class="w-6 h-6 text-muted mx-auto"></i>
-        <p class="text-sm text-muted">No plan items found. Add harvest data for your crops manually:</p>
-        <input type="hidden" name="crop_id" value="">
+        <div>
+          <div class="font-display text-base font-bold text-cream">{{ item.crop.name }}</div>
+          <div class="text-xs text-muted">Planned: {{ item.area_ha|floatformat:1 }} ha</div>
+        </div>
+        <input type="hidden" name="crop_id" value="{{ item.crop.pk }}">
       </div>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="fp-label" for="area_{{ item.crop.pk }}">Actual Area Harvested (ha)</label>
+          <input id="area_{{ item.crop.pk }}" name="area_{{ item.crop.pk }}" type="number" step="0.01" min="0"
+            class="fp-input" placeholder="{{ item.area_ha|floatformat:2 }}" value="{{ item.area_ha|floatformat:2 }}">
+        </div>
+        <div>
+          <label class="fp-label" for="date_{{ item.crop.pk }}">Harvest Date</label>
+          <input id="date_{{ item.crop.pk }}" name="date_{{ item.crop.pk }}" type="date" class="fp-input"
+            value="{{ today }}">
+        </div>
+        <div>
+          <label class="fp-label" for="yield_{{ item.crop.pk }}">Total Yield (kg)</label>
+          <input id="yield_{{ item.crop.pk }}" name="yield_{{ item.crop.pk }}" type="number" step="0.1" min="0"
+            class="fp-input" placeholder="e.g. 3200"
+            oninput="calcBags(this, '{{ item.crop.pk }}'); calcRevenue('{{ item.crop.pk }}')">
+        </div>
+        <div>
+          <label class="fp-label" for="bags_{{ item.crop.pk }}">Number of 50kg Bags</label>
+          <input id="bags_{{ item.crop.pk }}" name="bags_{{ item.crop.pk }}" type="number" min="0" class="fp-input"
+            placeholder="auto-calculated">
+        </div>
+        <div>
+          <label class="fp-label" for="price_{{ item.crop.pk }}">Selling Price (MWK per kg)</label>
+          <input id="price_{{ item.crop.pk }}" name="price_{{ item.crop.pk }}" type="number" step="0.01" min="0"
+            class="fp-input" placeholder="e.g. 450" oninput="calcRevenue('{{ item.crop.pk }}')">
+        </div>
+        <div>
+          <label class="fp-label" for="revenue_{{ item.crop.pk }}">Total Revenue (MWK)</label>
+          <input id="revenue_{{ item.crop.pk }}" name="revenue_{{ item.crop.pk }}" type="number" step="0.01" min="0"
+            class="fp-input fp-input-highlight" placeholder="auto-calculated">
+        </div>
+      </div>
+      <div>
+        <label class="fp-label" for="notes_{{ item.crop.pk }}">Notes (optional)</label>
+        <input id="notes_{{ item.crop.pk }}" name="notes_{{ item.crop.pk }}" type="text" class="fp-input"
+          placeholder="Quality, storage method, buyer...">
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="fp-card p-6 text-center space-y-3">
+      <i data-lucide="info" class="w-6 h-6 text-muted mx-auto"></i>
+      <p class="text-sm text-muted">No plan items found. Add harvest data for your crops manually:</p>
+      <input type="hidden" name="crop_id" value="">
+    </div>
     {% endif %}
 
     <div class="flex items-center gap-3">
@@ -116,19 +111,19 @@
 
 {% block extra_js %}
 <script>
-function calcBags(yieldInput, cropId) {
-  const yieldKg = parseFloat(yieldInput.value) || 0;
-  const bags = Math.floor(yieldKg / 50);
-  const bagsEl = document.getElementById('bags_' + cropId);
-  if (bagsEl) bagsEl.value = bags;
-}
-function calcRevenue(cropId) {
-  const yieldKg = parseFloat(document.getElementById('yield_' + cropId)?.value || 0);
-  const price = parseFloat(document.getElementById('price_' + cropId)?.value || 0);
-  const revEl = document.getElementById('revenue_' + cropId);
-  if (revEl && yieldKg > 0 && price > 0) {
-    revEl.value = (yieldKg * price).toFixed(2);
+  function calcBags(yieldInput, cropId) {
+    const yieldKg = parseFloat(yieldInput.value) || 0;
+    const bags = Math.floor(yieldKg / 50);
+    const bagsEl = document.getElementById('bags_' + cropId);
+    if (bagsEl) bagsEl.value = bags;
   }
-}
+  function calcRevenue(cropId) {
+    const yieldKg = parseFloat(document.getElementById('yield_' + cropId)?.value || 0);
+    const price = parseFloat(document.getElementById('price_' + cropId)?.value || 0);
+    const revEl = document.getElementById('revenue_' + cropId);
+    if (revEl && yieldKg > 0 && price > 0) {
+      revEl.value = (yieldKg * price).toFixed(2);
+    }
+  }
 </script>
 {% endblock %}

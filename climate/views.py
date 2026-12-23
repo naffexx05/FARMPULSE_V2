@@ -7,10 +7,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from core.security import is_rate_limited, record_rate_hit
 from farms.models import Farm
+from farms.services import get_active_farm
 from .models import District, ClimateSource, ClimateRecord, WeatherStation, DailyWeatherObservation, WeatherForecast
 from .risk import calculate_climate_risks
-from .services import analyze_forecast_dry_spells, fetch_live_forecast_for_station
+from .services import analyze_10yr_and_predict, analyze_forecast_dry_spells, fetch_10year_station_history, fetch_live_forecast_for_station
 
 
 @login_required
@@ -32,9 +34,11 @@ def climate_dashboard(request):
         active_district = District.objects.filter(slug=district_slug).first()
 
     if not active_district:
-        # Check if user has a farm in a known district
-        farm = Farm.objects.filter(owner=request.user).first()
-        if farm and farm.location_description:
+        # Check if user has a farm with normalized district FK or location description
+        farm = get_active_farm(request)
+        if farm and farm.district_id:
+            active_district = farm.district
+        elif farm and farm.location_description:
             for d in districts:
                 if d.name.lower() in farm.location_description.lower():
                     active_district = d
@@ -77,8 +81,9 @@ def climate_dashboard(request):
     outlook_records = list(active_district.climate_records.filter(record_type='outlook').order_by('year', 'month'))
     scenario_records = list(active_district.climate_records.filter(record_type='scenario').order_by('year', 'month'))
 
-    # Run Risk Scoring Service
+    # Run Risk Scoring Service & 10-Year Station Predictive Analysis
     risk_assessment = calculate_climate_risks(active_district, hist_records)
+    ten_year_prediction = analyze_10yr_and_predict(active_district, active_station, forecasts)
 
     # --------------------------------------------------------------------------
     # 1. Rainfall Tab Data Preparation
@@ -249,6 +254,7 @@ def climate_dashboard(request):
         'forecast_insights': forecast_insights,
         'recent_observations': recent_observations,
         'risk': risk_assessment,
+        'ten_year_prediction': ten_year_prediction,
         'wet_months_summary': wet_months_summary,
         'mean_annual_rain': mean_annual_rain,
         'avg_heat_days': avg_heat_days,
@@ -263,9 +269,39 @@ def climate_dashboard(request):
 @login_required
 def sync_station_forecast(request, station_id):
     """
-    Triggers live on-demand forecast synchronization from station APIs.
+    Triggers live on-demand forecast synchronization from station APIs (cooldown guarded).
     """
     station = get_object_or_404(WeatherStation, station_id=station_id)
-    count, src = fetch_live_forecast_for_station(station, timeout_seconds=6)
-    messages.success(request, f"Live synchronization completed for '{station.name}'. Ingested {count} forecast days via {src}.")
+    if is_rate_limited('sync_station', station.station_id, max_attempts=1, window_seconds=60):
+        messages.info(request, f"'{station.name}' was synced moments ago. Showing latest cached forecast.")
+    else:
+        record_rate_hit('sync_station', station.station_id, window_seconds=60)
+        count, src = fetch_live_forecast_for_station(station, timeout_seconds=6)
+        messages.success(request, f"Live synchronization completed for '{station.name}'. Ingested {count} forecast days via {src}.")
+    return redirect(f"{reverse('climate:dashboard')}?district={station.district.slug}&station={station.station_id}")
+
+
+@login_required
+def sync_station_10yr(request, station_id):
+    """
+    Acquires 10 full years of historical daily weather data from the connected
+    WeatherStation (Open-Meteo ERA5 Archive) and refreshes predictive models.
+    """
+    station = get_object_or_404(WeatherStation, station_id=station_id)
+    if is_rate_limited('sync_station_10yr', station.station_id, max_attempts=1, window_seconds=300):
+        messages.info(request, f"10-year data for '{station.name}' was refreshed recently. Showing current analysis.")
+        return redirect(f"{reverse('climate:dashboard')}?district={station.district.slug}&station={station.station_id}")
+    record_rate_hit('sync_station_10yr', station.station_id, window_seconds=300)
+    count, src = fetch_10year_station_history(station, timeout_seconds=12)
+    fetch_live_forecast_for_station(station, timeout_seconds=6)
+    if count > 0:
+        messages.success(
+            request,
+            f"Acquired 10-year historical dataset ({count} monthly aggregates) from {station.name} ({station.station_id}) via {src} and updated seasonal predictions."
+        )
+    else:
+        messages.info(
+            request,
+            f"Connected station {station.name} is offline or rate-limited; seasonal predictions analyzed using existing 10-year station baseline."
+        )
     return redirect(f"{reverse('climate:dashboard')}?district={station.district.slug}&station={station.station_id}")

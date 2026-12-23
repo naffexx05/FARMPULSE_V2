@@ -4,13 +4,15 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
+from core.security import safe_redirect_url
 from .forms import FarmForm, PlantingForm, SeasonForm, SeasonReviewForm
 from .models import Farm, Planting, Season, SeasonReview
+from .services import get_active_farm
 
 
 @login_required
 def my_farm(request):
-    farms = Farm.objects.filter(owner=request.user).prefetch_related('preferred_crops')
+    farms = Farm.objects.filter(owner=request.user).select_related('district').prefetch_related('preferred_crops')
     return render(request, 'farms/my_farm.html', {
         'farms': farms,
         'active_nav': 'my_farm',
@@ -18,16 +20,63 @@ def my_farm(request):
 
 
 @login_required
+def switch_farm(request, pk):
+    """Switch the active independent farm workspace stored in the user's session."""
+    farm = get_object_or_404(Farm, pk=pk, owner=request.user)
+    request.session['active_farm_id'] = farm.pk
+    messages.success(request, f"Switched active farm workspace to '{farm.name}'.")
+    candidate = request.GET.get('next') or request.META.get('HTTP_REFERER')
+    if candidate and '/switch/' not in candidate:
+        return redirect(safe_redirect_url(request, candidate, fallback='/'))
+    return redirect('home')
+
+
+@login_required
+def farm_create(request):
+    """Create a new independent farm under the logged-in farmer."""
+    from climate.models import District
+    if request.method == 'POST':
+        form = FarmForm(request.POST)
+        if form.is_valid():
+            farm = form.save(commit=False)
+            farm.owner = request.user
+            loc = (farm.location_description or '').lower()
+            dist = next((d for d in District.objects.all() if d.name.lower() in loc), None)
+            if dist:
+                farm.district = dist
+            farm.save()
+            form.save_m2m()
+            request.session['active_farm_id'] = farm.pk
+            messages.success(request, f"Created new independent farm '{farm.name}' and set it as your active workspace.")
+            return redirect('farms:my_farm')
+    else:
+        form = FarmForm()
+
+    return render(request, 'farms/farm_form.html', {
+        'form': form,
+        'farm': None,
+        'active_nav': 'my_farm',
+    })
+
+
+@login_required
 def farm_edit(request):
-    farm = Farm.objects.filter(owner=request.user).first()
+    from climate.models import District
+    farm_pk = request.GET.get('farm')
+    farm = Farm.objects.filter(owner=request.user, pk=farm_pk).first() if farm_pk else get_active_farm(request)
 
     if request.method == 'POST':
         form = FarmForm(request.POST, instance=farm)
         if form.is_valid():
             farm = form.save(commit=False)
             farm.owner = request.user
+            loc = (farm.location_description or '').lower()
+            dist = next((d for d in District.objects.all() if d.name.lower() in loc), None)
+            if dist:
+                farm.district = dist
             farm.save()
             form.save_m2m()
+            request.session['active_farm_id'] = farm.pk
             messages.success(request, f"Farm '{farm.name}' saved successfully.")
             return redirect('farms:my_farm')
     else:
@@ -50,7 +99,7 @@ def farm_history(request):
     Timeline table grouped by season, with per-planting financial & yield data,
     per-season totals, KPI summaries, and historical trend charts.
     """
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
 
     if not farm:
         return render(request, 'farms/farm_history.html', {
@@ -190,7 +239,7 @@ def farm_history(request):
 
 @login_required
 def season_create(request):
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
     if not farm:
         messages.warning(request, "Please register your farm before recording seasons.")
         return redirect('farms:farm_edit')
@@ -255,7 +304,7 @@ def season_delete(request, pk):
 
 @login_required
 def planting_create(request):
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
     if not farm:
         messages.warning(request, "Please register your farm before recording plantings.")
         return redirect('farms:farm_edit')
@@ -347,7 +396,7 @@ def season_review_index(request):
     Overview list of seasons for the user's farm, displaying review status,
     satisfaction ratings, and planned-vs-actual progress.
     """
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
     if not farm:
         return render(request, 'farms/season_review_index.html', {
             'farm': None,

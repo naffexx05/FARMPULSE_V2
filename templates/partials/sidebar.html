@@ -1,229 +1,279 @@
 <!-- Mobile backdrop -->
-<div
-  id="sidebar-backdrop"
-  class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"
-  onclick="closeSidebar()"
-></div>
+{% load static %}
+<div id="sidebar-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden" onclick="closeSidebar()"></div>
 
-<aside
-  id="sidebar"
-  class="fixed inset-y-0 left-0 z-40 w-64 flex flex-col
-         bg-forest-950 border-r border-white/5
-         transform -translate-x-full lg:translate-x-0 transition-transform duration-200"
->
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex flex-col bg-forest-950 transform -translate-x-full lg:translate-x-0 select-none">
 
-  <!-- Logo -->
-  <div class="px-5 py-5 border-b border-white/5 flex items-center justify-between">
-    <a href="/" class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-leaf text-forest-900 flex items-center justify-center shadow-md">
-        <i data-lucide="sprout" class="w-4 h-4"></i>
-      </div>
-      <div>
-        <div class="font-display font-bold text-cream leading-tight tracking-tight text-sm">FarmPulse</div>
-        <div class="text-[9px] uppercase tracking-[0.18em] text-muted font-semibold">Malawi · Agricultural Intelligence</div>
-      </div>
+  <!-- Desktop Drag-to-Resize Edge Handle -->
+  <div id="sb-resizer" title="Drag to resize · Double-click to reset"></div>
+
+  <!-- Desktop Floating Collapse / Expand Rail Button -->
+  <button type="button" id="sb-collapse-btn" onclick="toggleSidebarCollapse()" aria-label="Collapse sidebar (Ctrl+B)" title="Collapse sidebar (Ctrl+B)">
+    <i data-lucide="chevron-left" class="sb-collapse-icon w-3.5 h-3.5"></i>
+  </button>
+
+  <!-- ═══ BRAND HEADER ═══ -->
+  <div class="sb-brand-row px-4 py-3.5 border-b border-white/5 flex items-center justify-between gap-2">
+    <a href="/" class="flex items-center group min-w-0" data-sb-tip="FarmPulse Malawi Home">
+      <img src="{% static 'images/farmpulse-logo-dark.png' %}" alt="FarmPulse Malawi" class="sb-logo-full-dark h-9 w-auto object-contain transition-transform group-hover:scale-[1.03]">
+      <img src="{% static 'images/farmpulse-logo-light.png' %}" alt="FarmPulse Malawi" class="sb-logo-full-light h-9 w-auto object-contain transition-transform group-hover:scale-[1.03]">
+      <img src="{% static 'images/farmpulse-mark-dark.png' %}" alt="FarmPulse" class="sb-logo-mark-dark h-9 w-9 object-contain transition-transform group-hover:scale-105">
+      <img src="{% static 'images/farmpulse-mark-light.png' %}" alt="FarmPulse" class="sb-logo-mark-light h-9 w-9 object-contain transition-transform group-hover:scale-105">
     </a>
-    <button
-      class="lg:hidden fp-btn-ghost !px-2 !py-1.5"
-      onclick="closeSidebar()"
-      aria-label="Close menu"
-    >
+    <button class="lg:hidden fp-btn-ghost !px-2 !py-1.5 shrink-0" onclick="closeSidebar()" aria-label="Close menu">
       <i data-lucide="x" class="w-4 h-4"></i>
     </button>
   </div>
 
-  <!-- Role Indicator Strip -->
-  <div class="px-4 py-2.5 bg-forest-900/60 border-b border-white/5 flex items-center justify-between text-xs">
-    <div class="truncate pr-2">
-      <div class="font-bold text-cream truncate">{{ request.user.get_full_name|default:request.user.username }}</div>
-      <div class="text-[10px] text-muted truncate">
-        {% if request.user.username == 'admin' or request.user.profile.role == 'admin' %}
-          DADO National Operations
-        {% elif request.user.profile.role == 'extension_officer' %}
-          District Extension Officer
-        {% else %}
-          {{ request.user.profile.preferred_district|default:"Mzuzu" }} Smallholder
-        {% endif %}
+  <!-- ═══ IDENTITY, QUICK-JUMP & MULTI-FARM WORKSPACE ═══ -->
+  <div class="sb-identity-wrap px-3 py-3 border-b border-white/5 space-y-2.5">
+    <!-- User Identity -->
+    <div class="sb-user-row flex items-center justify-between gap-2 px-1">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div data-sb-tip="{{ request.user.get_full_name|default:request.user.username }}" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 {% if request.user.username == 'admin' or request.user.profile.role in 'admin,extension_officer' %}bg-amber-400/20 text-amber-400 border border-amber-400/40{% else %}bg-leaf/20 text-leaf border border-leaf/40{% endif %}">
+          {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+        </div>
+        <div class="sb-hide-collapsed min-w-0">
+          <div class="font-bold text-xs text-cream truncate">{{ request.user.get_full_name|default:request.user.username }}</div>
+          <div class="text-[10px] text-muted truncate">
+            {% if request.user.username == 'admin' or request.user.profile.role == 'admin' %}
+              DADO National HQ
+            {% elif request.user.profile.role == 'extension_officer' %}
+              Extension Officer
+            {% else %}
+              {{ request.user.profile.preferred_district|default:"Mzuzu" }} Smallholder
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% if request.user.username == 'admin' or request.user.profile.role in 'admin,extension_officer' %}
+        <span class="sb-hide-collapsed px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-amber-400/15 border border-amber-400/30 text-amber-400 shrink-0">DADO</span>
+      {% else %}
+        <span class="sb-hide-collapsed px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-leaf/15 border border-leaf/30 text-leaf shrink-0">Farmer</span>
+      {% endif %}
+    </div>
+
+    <!-- Quick-Jump Command Palette Trigger -->
+    <button type="button" onclick="openCommandPalette()" class="sb-quickjump" data-sb-tip="Quick Jump (Ctrl+K)" aria-label="Open Quick Jump Palette">
+      <span class="flex items-center gap-2 min-w-0">
+        <i data-lucide="search" class="w-3.5 h-3.5 shrink-0"></i>
+        <span class="sb-hide-collapsed truncate">Quick jump…</span>
+      </span>
+      <span class="sb-kbd sb-hide-collapsed">Ctrl K</span>
+    </button>
+
+    <!-- Tactile Farm Workspace Switcher -->
+    {% if user_farms %}
+    <div class="relative sb-hide-collapsed" id="sidebar-farm-switcher">
+      <button type="button" onclick="toggleFarmDrawer()" class="sb-farm-pill w-full px-2.5 py-2 rounded-xl bg-forest-900/70 border border-leaf/25 hover:border-leaf/60 flex items-center justify-between gap-2 text-left transition-all">
+        <div class="min-w-0">
+          <div class="text-[9px] uppercase tracking-wider font-bold text-leaf flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-leaf"></span> Active Farm Account
+          </div>
+          <div class="text-xs font-bold text-cream truncate mt-0.5">{% if active_farm %}{{ active_farm.name }}{% else %}Select Farm{% endif %}</div>
+          {% if active_farm %}
+          <div class="text-[10px] text-muted truncate">{{ active_farm.total_land_ha }} ha{% if active_farm.district %} &bull; {{ active_farm.district.name }}{% endif %}</div>
+          {% endif %}
+        </div>
+        <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+      </button>
+
+      <!-- Expandable Farm List Drawer -->
+      <div id="sidebar-farm-drawer" class="sb-farm-menu hidden mt-1.5 p-1.5 rounded-xl bg-forest-900 border border-white/15 shadow-xl space-y-1">
+        {% for f in user_farms %}
+        <a href="{% url 'farms:switch_farm' f.pk %}" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors {% if active_farm and f.pk == active_farm.pk %}bg-leaf/15 text-leaf font-bold{% else %}text-cream/80 hover:bg-white/5{% endif %}" data-sb-tip="Switch to {{ f.name }}">
+          <span class="truncate">{{ f.name }}</span>
+          <span class="text-[10px] font-mono text-muted shrink-0 ml-2">{{ f.total_land_ha }} ha</span>
+        </a>
+        {% endfor %}
+        <a href="{% url 'farms:farm_create' %}" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-leaf hover:bg-leaf/10 border-t border-white/10 mt-1 pt-2">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add New Independent Farm
+        </a>
       </div>
     </div>
-    {% if request.user.username == 'admin' or request.user.profile.role in 'admin,extension_officer' %}
-      <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-400/15 border border-amber-400/30 text-amber-400 shrink-0">
-        Admin
-      </span>
-    {% else %}
-      <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-leaf/15 border border-leaf/30 text-leaf shrink-0">
-        Farmer
-      </span>
     {% endif %}
   </div>
 
-  <!-- Role-Separated Navigation -->
-  <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm">
+  <!-- ═══ NAVIGATION ═══ -->
+  <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-1 text-sm">
 
     {% if request.user.username == 'admin' or request.user.profile.role in 'admin,extension_officer' %}
-      <!-- ================================================================= -->
-      <!-- EXTENSION OFFICER & ADMINISTRATOR WORKSPACE                        -->
-      <!-- ================================================================= -->
-      
-      <div class="pb-1 px-1">
-        <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.15em] text-amber-400/90 px-2 mb-1">
-          <span>Extension &amp; Governance</span>
-          <span class="bg-amber-400/15 text-amber-400 px-1.5 py-0.5 rounded text-[9px] font-semibold">DADO HQ</span>
-        </div>
-      </div>
+    <!-- EXTENSION OFFICER & ADMINISTRATOR WORKSPACE -->
+    <div class="sb-hide-collapsed px-2 pt-1 pb-1 flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.15em] text-amber-400/90">
+      <span>Extension &amp; Governance</span>
+      <span class="bg-amber-400/15 text-amber-400 px-1.5 py-0.5 rounded text-[9px]">HQ</span>
+    </div>
 
-      <a href="{% url 'admin_portal' %}" class="fp-nav-item {% if active_nav == 'admin_portal' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i> Extension &amp; Admin Portal
+    <a href="{% url 'admin_portal' %}" data-sb-tip="Farmer Management" class="sb-link fp-nav-item {% if active_nav == 'admin_portal' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-amber-400/15 text-amber-400"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate flex-1">Farmer Management</span>
+      {% if nav_alerts_count %}<span class="sb-hide-collapsed px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/20 text-amber-400 font-mono">{{ nav_alerts_count }}</span>{% endif %}
+    </a>
+
+    <a href="/admin/" target="_blank" rel="noopener noreferrer" data-sb-tip="Central Django Admin" class="sb-link fp-nav-item text-muted hover:text-cream">
+      <span class="sb-icon-box bg-emerald-400/15 text-emerald-400"><i data-lucide="database" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Central Django Admin</span>
+    </a>
+
+    <div class="sb-hide-collapsed px-2 pt-3 pb-1 text-[9px] font-bold uppercase tracking-[0.15em] text-muted/70">Regional Intelligence</div>
+
+    <a href="{% url 'climate:dashboard' %}" data-sb-tip="Weather & Rainfall" class="sb-link fp-nav-item {% if active_nav == 'climate' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-sky-400/15 text-sky-400"><i data-lucide="cloud-sun" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Weather &amp; Rainfall</span>
+    </a>
+
+    <a href="{% url 'market:dashboard' %}" data-sb-tip="Commodity Market Hubs" class="sb-link fp-nav-item {% if active_nav == 'market' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-leaf/15 text-leaf"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Commodity Market Hubs</span>
+    </a>
+
+    <div class="sb-hide-collapsed px-2 pt-3 pb-1 flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.15em] text-muted/70">
+      <span>Field Sandbox</span>
+      <span class="bg-white/10 text-cream/70 px-1.5 py-0.5 rounded text-[9px]">Inspect</span>
+    </div>
+
+    <a href="{% url 'home' %}?view_as=farmer" data-sb-tip="Farmer Field View" class="sb-link fp-nav-item {% if active_nav == 'overview' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-white/10 text-cream"><i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Farmer Field View</span>
+    </a>
+
+    <a href="{% url 'planner:planner_input' %}" data-sb-tip="Crop Planning Sandbox" class="sb-link fp-nav-item {% if active_nav in 'planner,scenarios,plans,compare' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-leaf/15 text-leaf"><i data-lucide="leaf" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Crop Planning Sandbox</span>
+    </a>
+
+    <!-- 2x2 Power Dock for Admins -->
+    <div class="sb-dock-grid grid grid-cols-2 gap-1.5 pt-2">
+      <a href="{% url 'innovation:satellite_twin' %}" data-sb-tip="Satellite Field Twin" class="sb-dock-tile {% if active_nav == 'satellite_twin' %}is-active{% endif %}">
+        <i data-lucide="satellite" class="w-4 h-4 text-sky-400"></i>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">Satellite</span>
       </a>
-
-      <a href="/admin/" target="_blank" class="fp-nav-item text-muted hover:text-cream">
-        <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i> Central Django Admin
+      <a href="{% url 'innovation:ussd_simulator' %}" data-sb-tip="USSD *384*77#" class="sb-dock-tile {% if active_nav == 'ussd_simulator' %}is-active{% endif %}">
+        <i data-lucide="phone" class="w-4 h-4 text-emerald-400"></i>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">USSD *384#</span>
       </a>
-
-      <!-- Regional Intelligence Feeds -->
-      <div class="pt-3 pb-1 px-1">
-        <div class="text-[9px] font-bold uppercase tracking-[0.15em] text-muted/60 px-2 mb-1">
-          Regional Intelligence
-        </div>
-      </div>
-
-      <a href="{% url 'climate:dashboard' %}" class="fp-nav-item {% if active_nav == 'climate' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="cloud-sun" class="w-4 h-4 text-sky-400"></i> Weather &amp; Rainfall
+      <a href="{% url 'innovation:parametric_insurance' %}" data-sb-tip="Drought Insurance" class="sb-dock-tile {% if active_nav == 'parametric_insurance' %}is-active{% endif %}">
+        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">Insurance</span>
       </a>
-
-      <a href="{% url 'market:dashboard' %}" class="fp-nav-item {% if active_nav == 'market' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="trending-up" class="w-4 h-4 text-leaf"></i> Commodity Market Hubs
-      </a>
-
-      <!-- Smallholder Simulation Sandbox for Admins -->
-      <div class="pt-3 pb-1 px-1">
-        <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.15em] text-muted/60 px-2 mb-1">
-          <span>Field Simulation Sandbox</span>
-          <span class="bg-white/10 text-cream/70 px-1.5 py-0.5 rounded text-[9px]">Inspect</span>
-        </div>
-      </div>
-
-      <a href="{% url 'home' %}?view_as=farmer" class="fp-nav-item {% if active_nav == 'overview' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Farmer Field View
-      </a>
-
-      <a href="{% url 'planner:planner_input' %}" class="fp-nav-item {% if active_nav in 'planner,scenarios,plans,compare' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="leaf" class="w-4 h-4"></i> Crop Planning Sandbox
-      </a>
-
-      <a href="{% url 'innovation:satellite_twin' %}" class="fp-nav-item {% if active_nav == 'satellite_twin' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="satellite" class="w-4 h-4 text-sky-400"></i> Sentinel-2 Satellite Twin
-      </a>
-
-      <a href="{% url 'innovation:parametric_insurance' %}" class="fp-nav-item {% if active_nav == 'parametric_insurance' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i> Parametric Policy Audit
-      </a>
-
-      <a href="{% url 'innovation:ussd_simulator' %}" class="fp-nav-item {% if active_nav == 'ussd_simulator' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="phone" class="w-4 h-4 text-emerald-400"></i> USSD Simulator (*384#)
-      </a>
-
-      <a href="{% url 'innovation:mlimi_advisor' %}" class="fp-nav-item {% if active_nav == 'mlimi_advisor' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="bot" class="w-4 h-4 text-purple-400"></i> Mlimi AI Advisor
-      </a>
-
-    {% else %}
-      <!-- ================================================================= -->
-      <!-- SMALLHOLDER FARMER WORKSPACE                                      -->
-      <!-- ================================================================= -->
-
-      <a href="{% url 'home' %}" class="fp-nav-item {% if active_nav == 'overview' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview Dashboard
-      </a>
-
-      <!-- 1. My Farm -->
-      <div>
-        <a href="{% url 'farms:my_farm' %}" class="fp-nav-item {% if active_nav in 'my_farm,farm_history,season_review' %}fp-nav-item-active{% endif %}">
-          <i data-lucide="map-pin" class="w-4 h-4"></i> My Farm &amp; Plots
-        </a>
-        {% if active_nav in 'my_farm,farm_history,season_review' %}
-          <div class="pl-7 pr-2 py-1 space-y-0.5 text-xs">
-            <a href="{% url 'farms:my_farm' %}" class="block px-2.5 py-1 rounded transition-colors {% if active_nav == 'my_farm' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream{% endif %}">
-              Profile &amp; Soil Notes
-            </a>
-            <a href="{% url 'farms:farm_history' %}" class="block px-2.5 py-1 rounded transition-colors {% if active_nav == 'farm_history' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream{% endif %}">
-              10-Year Field History
-            </a>
-            <a href="{% url 'farms:season_review_index' %}" class="block px-2.5 py-1 rounded transition-colors {% if active_nav == 'season_review' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream{% endif %}">
-              Season Harvest Review
-            </a>
-          </div>
-        {% endif %}
-      </div>
-
-      <!-- 2. Weather & Rainfall -->
-      <a href="{% url 'climate:dashboard' %}" class="fp-nav-item {% if active_nav == 'climate' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="cloud-sun" class="w-4 h-4"></i> Weather &amp; Rainfall
-      </a>
-
-      <!-- 3. Market Prices -->
-      <a href="{% url 'market:dashboard' %}" class="fp-nav-item {% if active_nav == 'market' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="trending-up" class="w-4 h-4"></i> Market Prices
-      </a>
-
-      <!-- 5. Season Journey -->
-      <a href="{% url 'journey:journey_list' %}" class="fp-nav-item {% if active_nav == 'journey' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="activity" class="w-4 h-4 text-leaf"></i> Season Journey
-      </a>
-
-      <!-- 4. Crop Planning -->
-      <div>
-        <a href="{% url 'planner:planner_input' %}" class="fp-nav-item {% if active_nav in 'planner,scenarios,plans,compare' %}fp-nav-item-active{% endif %}">
-          <i data-lucide="leaf" class="w-4 h-4"></i> Crop Planning
-        </a>
-        {% if active_nav in 'planner,scenarios,plans,compare' %}
-          <div class="pl-7 pr-2 py-1 space-y-0.5 text-xs">
-            <a href="{% url 'planner:planner_input' %}" class="block px-2.5 py-1 rounded transition-colors {% if active_nav == 'planner' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream{% endif %}">
-              New Crop Plan
-            </a>
-            <a href="{% url 'planner:plan_list' %}" class="block px-2.5 py-1 rounded transition-colors {% if active_nav == 'plans' or active_nav == 'compare' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream{% endif %}">
-              My Saved Plans
-            </a>
-            <a href="{% url 'planner:scenario_simulator' %}" class="block px-2.5 py-1 rounded transition-colors {% if active_nav == 'scenarios' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream{% endif %}">
-              Drought &amp; Risk Simulator
-            </a>
-          </div>
-        {% endif %}
-      </div>
-
-      <!-- Flagship Innovations -->
-      <div class="pt-4 pb-1 px-1">
-        <div class="flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.15em] text-muted/60 px-2 mb-1">
-          <span>Smart Ag Innovations</span>
-          <span class="bg-leaf/15 text-leaf px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wide">Farmer</span>
-        </div>
-      </div>
-
-      <a href="{% url 'innovation:satellite_twin' %}" class="fp-nav-item {% if active_nav == 'satellite_twin' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="satellite" class="w-4 h-4 text-sky-400"></i> Satellite Field Health
-      </a>
-
-      <a href="{% url 'innovation:ussd_simulator' %}" class="fp-nav-item {% if active_nav == 'ussd_simulator' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="phone" class="w-4 h-4 text-emerald-400"></i> Basic Phone Access (*384#)
-      </a>
-
-      <a href="{% url 'innovation:parametric_insurance' %}" class="fp-nav-item {% if active_nav == 'parametric_insurance' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i> Drought Crop Insurance
-      </a>
-
-      <a href="{% url 'innovation:mlimi_advisor' %}" class="fp-nav-item {% if active_nav == 'mlimi_advisor' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="bot" class="w-4 h-4 text-purple-400"></i> Mlimi AI Farm Advisor
-      </a>
-
-    {% endif %}
-
-    <!-- Common Settings Item -->
-    <div class="pt-3">
-      <a href="{% url 'settings_index' %}" class="fp-nav-item {% if active_nav == 'settings' %}fp-nav-item-active{% endif %}">
-        <i data-lucide="settings" class="w-4 h-4"></i> Settings &amp; Units
+      <a href="{% url 'innovation:mlimi_advisor' %}" data-sb-tip="Mlimi AI Advisor" class="sb-dock-tile {% if active_nav == 'mlimi_advisor' %}is-active{% endif %}">
+        <i data-lucide="bot" class="w-4 h-4 text-purple-400"></i>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">Mlimi AI</span>
       </a>
     </div>
 
+    {% else %}
+    <!-- SMALLHOLDER FARMER WORKSPACE -->
+    <a href="{% url 'home' %}" data-sb-tip="Overview Dashboard" class="sb-link fp-nav-item {% if active_nav == 'overview' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-leaf/15 text-leaf"><i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate flex-1">Overview Dashboard</span>
+      {% if nav_alerts_count %}<span class="sb-hide-collapsed px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/20 text-amber-400 font-mono">{{ nav_alerts_count }}</span>{% endif %}
+    </a>
+
+    <!-- Expandable Group: My Farm & Plots -->
+    <div>
+      <button type="button" onclick="toggleNavGroup('nav-farm-sub', this)" aria-controls="nav-farm-sub" aria-expanded="{% if active_nav in 'my_farm,farm_history,season_review' %}true{% else %}false{% endif %}" data-sb-tip="My Farm & Plots" class="sb-accordion-trigger sb-link fp-nav-item w-full justify-between {% if active_nav in 'my_farm,farm_history,season_review' %}fp-nav-item-active is-open{% endif %}">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="sb-icon-box bg-emerald-400/15 text-emerald-400"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i></span>
+          <span class="sb-hide-collapsed truncate">My Farm &amp; Plots</span>
+        </span>
+        <i data-lucide="chevron-down" class="sb-chevron sb-hide-collapsed w-3.5 h-3.5 text-muted shrink-0"></i>
+      </button>
+      <div id="nav-farm-sub" class="sb-accordion {% if active_nav in 'my_farm,farm_history,season_review' %}is-open{% endif %}">
+        <div class="sb-accordion-inner pl-10 pr-2 py-1 space-y-0.5 text-xs">
+          <a href="{% url 'farms:my_farm' %}" class="block px-2.5 py-1.5 rounded-lg transition-colors {% if active_nav == 'my_farm' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream hover:bg-white/5{% endif %}">Profile &amp; Holdings</a>
+          <a href="{% url 'farms:farm_history' %}" class="block px-2.5 py-1.5 rounded-lg transition-colors {% if active_nav == 'farm_history' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream hover:bg-white/5{% endif %}">Field History &amp; Yields</a>
+          <a href="{% url 'farms:season_review_index' %}" class="block px-2.5 py-1.5 rounded-lg transition-colors {% if active_nav == 'season_review' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream hover:bg-white/5{% endif %}">Season Harvest Review</a>
+        </div>
+      </div>
+    </div>
+
+    <a href="{% url 'climate:dashboard' %}" data-sb-tip="Weather & Rainfall" class="sb-link fp-nav-item {% if active_nav == 'climate' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-sky-400/15 text-sky-400"><i data-lucide="cloud-sun" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Weather &amp; Rainfall</span>
+    </a>
+
+    <a href="{% url 'market:dashboard' %}" data-sb-tip="Market Prices" class="sb-link fp-nav-item {% if active_nav == 'market' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-amber-400/15 text-amber-400"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Market Prices</span>
+    </a>
+
+    <a href="{% url 'journey:journey_list' %}" data-sb-tip="Season Journey" class="sb-link fp-nav-item {% if active_nav == 'journey' %}fp-nav-item-active{% endif %}">
+      <span class="sb-icon-box bg-leaf/15 text-leaf"><i data-lucide="activity" class="w-3.5 h-3.5"></i></span>
+      <span class="sb-hide-collapsed truncate">Season Journey</span>
+    </a>
+
+    <!-- Expandable Group: Crop Planning -->
+    <div>
+      <button type="button" onclick="toggleNavGroup('nav-planner-sub', this)" aria-controls="nav-planner-sub" aria-expanded="{% if active_nav in 'planner,scenarios,plans,compare' %}true{% else %}false{% endif %}" data-sb-tip="Crop Planning" class="sb-accordion-trigger sb-link fp-nav-item w-full justify-between {% if active_nav in 'planner,scenarios,plans,compare' %}fp-nav-item-active is-open{% endif %}">
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="sb-icon-box bg-leaf/15 text-leaf"><i data-lucide="leaf" class="w-3.5 h-3.5"></i></span>
+          <span class="sb-hide-collapsed truncate">Crop Planning</span>
+        </span>
+        <i data-lucide="chevron-down" class="sb-chevron sb-hide-collapsed w-3.5 h-3.5 text-muted shrink-0"></i>
+      </button>
+      <div id="nav-planner-sub" class="sb-accordion {% if active_nav in 'planner,scenarios,plans,compare' %}is-open{% endif %}">
+        <div class="sb-accordion-inner pl-10 pr-2 py-1 space-y-0.5 text-xs">
+          <a href="{% url 'planner:planner_input' %}" class="block px-2.5 py-1.5 rounded-lg transition-colors {% if active_nav == 'planner' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream hover:bg-white/5{% endif %}">New Crop Plan</a>
+          <a href="{% url 'planner:plan_list' %}" class="block px-2.5 py-1.5 rounded-lg transition-colors {% if active_nav == 'plans' or active_nav == 'compare' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream hover:bg-white/5{% endif %}">My Saved Plans</a>
+          <a href="{% url 'planner:scenario_simulator' %}" class="block px-2.5 py-1.5 rounded-lg transition-colors {% if active_nav == 'scenarios' %}text-leaf font-bold bg-leaf/10{% else %}text-muted hover:text-cream hover:bg-white/5{% endif %}">Drought &amp; Risk Simulator</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive 2x2 Smart Ag Power Dock -->
+    <div class="sb-hide-collapsed pt-3 pb-1 px-1 flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.15em] text-muted/80">
+      <span>Smart Ag Dock</span>
+      <span class="text-leaf font-mono">4 LIVE</span>
+    </div>
+    <div class="sb-dock-grid grid grid-cols-2 gap-1.5">
+      <a href="{% url 'innovation:satellite_twin' %}" data-sb-tip="Satellite Field Twin" class="sb-dock-tile {% if active_nav == 'satellite_twin' %}is-active{% endif %}">
+        <div class="flex items-center justify-between w-full">
+          <i data-lucide="satellite" class="w-4 h-4 text-sky-400"></i>
+          <span class="sb-hide-collapsed w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+        </div>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">Satellite</span>
+      </a>
+      <a href="{% url 'innovation:ussd_simulator' %}" data-sb-tip="USSD *384*77#" class="sb-dock-tile {% if active_nav == 'ussd_simulator' %}is-active{% endif %}">
+        <div class="flex items-center justify-between w-full">
+          <i data-lucide="phone" class="w-4 h-4 text-emerald-400"></i>
+          <span class="sb-hide-collapsed w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        </div>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">USSD *384#</span>
+      </a>
+      <a href="{% url 'innovation:parametric_insurance' %}" data-sb-tip="Drought Insurance" class="sb-dock-tile {% if active_nav == 'parametric_insurance' %}is-active{% endif %}">
+        <div class="flex items-center justify-between w-full">
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+          <span class="sb-hide-collapsed w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        </div>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">Insurance</span>
+      </a>
+      <a href="{% url 'innovation:mlimi_advisor' %}" data-sb-tip="Mlimi AI Advisor" class="sb-dock-tile {% if active_nav == 'mlimi_advisor' %}is-active{% endif %}">
+        <div class="flex items-center justify-between w-full">
+          <i data-lucide="bot" class="w-4 h-4 text-purple-400"></i>
+          <span class="sb-hide-collapsed w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
+        </div>
+        <span class="sb-hide-collapsed text-[11px] font-bold leading-tight">Mlimi AI</span>
+      </a>
+    </div>
+    {% endif %}
+
   </nav>
 
+  <!-- ═══ BOTTOM TELEMETRY, DOCK FLIP & SETTINGS STRIP ═══ -->
+  <div class="sb-bottom-bar px-3 py-2.5 border-t border-white/5 flex items-center justify-between gap-1.5 text-xs">
+    <a href="{% url 'settings_index' %}" data-sb-tip="Settings" class="sb-link fp-nav-item flex-1 !py-1.5 {% if active_nav == 'settings' %}fp-nav-item-active{% endif %}">
+      <i data-lucide="settings" class="w-3.5 h-3.5 shrink-0"></i>
+      <span class="sb-hide-collapsed truncate">Settings</span>
+    </a>
+    <button type="button" id="sb-dock-flip-btn" onclick="toggleSidebarSide()" data-sb-tip="Move sidebar Left / Right" class="fp-btn-ghost !px-2 !py-1.5 shrink-0" title="Move sidebar to right side" aria-label="Move sidebar Left or Right">
+      <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-sky-400"></i>
+    </button>
+    <form method="post" action="{% url 'accounts:logout' %}" class="inline">
+      {% csrf_token %}
+      <button type="submit" data-sb-tip="Sign Out" class="fp-btn-ghost !px-2 !py-1.5 text-[11px]" title="Sign Out" aria-label="Sign Out">
+        <i data-lucide="log-out" class="w-3.5 h-3.5 text-rose-400"></i>
+      </button>
+    </form>
+  </div>
 </aside>

@@ -1,4 +1,5 @@
 import json
+import logging
 import statistics
 from decimal import Decimal
 from django.contrib import messages
@@ -6,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
+from core.security import is_rate_limited, record_rate_hit
 from farms.models import Crop
 from .models import (
     MarketSource, CropPrice, InputCost, TransportCost,
@@ -17,25 +19,34 @@ from .services import (
     calculate_storage_vs_sale_advisory,
 )
 
+logger = logging.getLogger(__name__)
+
 
 @login_required
 def sync_market_hub(request, hub_id):
     """
     On-demand synchronization of real-time price surveillance quotes and
-    30-day forward forecasts for an agricultural market hub.
+    30-day forward forecasts for an agricultural market hub (cooldown guarded).
     """
     hub = get_object_or_404(MarketHub, hub_id=hub_id)
     crop_slug = request.GET.get('crop', 'maize')
+    # Only allow safe slug characters in redirect query param
+    crop_slug = ''.join(ch for ch in crop_slug if ch.isalnum() or ch == '-')[:60] or 'maize'
 
-    try:
-        result = fetch_live_market_feed_for_hub(hub)
-        messages.success(
-            request,
-            f"Successfully updated live AMIS market quotes ({result['quotes_updated']} price points) "
-            f"and 30-day projection curves ({result['forecasts_updated']} forecast horizons) for {hub.name}."
-        )
-    except Exception as e:
-        messages.error(request, f"Could not sync live feed for {hub.name}: {e}")
+    if is_rate_limited('sync_hub', hub.hub_id, max_attempts=1, window_seconds=60):
+        messages.info(request, f"{hub.name} was synced moments ago. Showing latest cached quotes.")
+    else:
+        record_rate_hit('sync_hub', hub.hub_id, window_seconds=60)
+        try:
+            result = fetch_live_market_feed_for_hub(hub)
+            messages.success(
+                request,
+                f"Successfully updated live AMIS market quotes ({result['quotes_updated']} price points) "
+                f"and 30-day projection curves ({result['forecasts_updated']} forecast horizons) for {hub.name}."
+            )
+        except Exception:
+            logger.exception("Failed to sync market hub=%s", hub.hub_id)
+            messages.error(request, f"Could not reach live feed for {hub.name}. Showing most recent stored prices.")
 
     redirect_url = reverse('market:dashboard') + f"?tab=prices&hub={hub.hub_id}&crop={crop_slug}"
     return redirect(redirect_url)
@@ -126,11 +137,18 @@ def market_dashboard(request):
         spread = variance_stats['avg_wholesale'] - variance_stats['avg_farmgate']
         variance_stats['wholesale_margin_pct'] = round((spread / variance_stats['avg_farmgate']) * 100, 1)
 
-    # Summary table across all crops (latest available price row for each crop)
+    # Summary table across all crops (bulk-fetched in 1 query instead of 2N queries)
+    prices_by_crop = {}
+    for cp in CropPrice.objects.select_related('crop').order_by('crop_id', '-year', '-month'):
+        bucket = prices_by_crop.setdefault(cp.crop_id, [])
+        if len(bucket) < 2:
+            bucket.append(cp)
+
     all_crops_latest_prices = []
     for c in crops:
-        latest = CropPrice.objects.filter(crop=c).order_by('-year', '-month').first()
-        prev = CropPrice.objects.filter(crop=c).order_by('-year', '-month')[1:2].first()
+        pair = prices_by_crop.get(c.id, [])
+        latest = pair[0] if len(pair) > 0 else None
+        prev = pair[1] if len(pair) > 1 else None
 
         change_pct = None
         if latest and prev and latest.price_farmgate_mwk and prev.price_farmgate_mwk:
@@ -152,11 +170,15 @@ def market_dashboard(request):
     })
 
     # =========================================================================
-    # TAB 2: INPUTS & COSTS DATA
+    # TAB 2: INPUTS & COSTS DATA (bulk-fetched in 1 query)
     # =========================================================================
+    inputs_by_crop = {}
+    for ic in InputCost.objects.select_related('source', 'crop').all():
+        inputs_by_crop.setdefault(ic.crop_id, []).append(ic)
+
     input_costs_by_crop = []
     for c in crops:
-        items = list(InputCost.objects.filter(crop=c).select_related('source'))
+        items = inputs_by_crop.get(c.id, [])
         total_ha_cost = sum(i.cost_per_ha_mwk for i in items)
         if items:
             input_costs_by_crop.append({
@@ -196,23 +218,27 @@ def market_dashboard(request):
 def ticker_api(request):
     """
     JSON endpoint for the market price ticker strip on the home dashboard.
-    Returns the most recent wholesale (or farmgate) price for each crop,
-    along with a synthetic week-on-week change for display purposes.
+    Bulk-fetches latest/previous prices and caches for 60s.
     """
+    from django.core.cache import cache
     from django.http import JsonResponse
-    from django.db.models import Max
 
-    crops = Crop.objects.all().order_by('name')
+    cached = cache.get('market_ticker_prices_v1')
+    if cached is not None:
+        return JsonResponse({'prices': cached})
+
+    prices_by_crop = {}
+    for cp in CropPrice.objects.select_related('crop').order_by('crop__name', '-year', '-month'):
+        bucket = prices_by_crop.setdefault(cp.crop_id, [])
+        if len(bucket) < 2:
+            bucket.append(cp)
+
     prices = []
-    for crop in crops:
-        latest = (
-            CropPrice.objects
-            .filter(crop=crop)
-            .order_by('-year', '-month')
-            .first()
-        )
-        if not latest:
+    for crop in Crop.objects.all().order_by('name'):
+        pair = prices_by_crop.get(crop.id, [])
+        if not pair:
             continue
+        latest = pair[0]
         price = (
             latest.price_wholesale_mwk
             or latest.price_farmgate_mwk
@@ -221,14 +247,7 @@ def ticker_api(request):
         if not price:
             continue
 
-        # Synthetic week-on-week change (use previous month record if available)
-        prev = (
-            CropPrice.objects
-            .filter(crop=crop)
-            .exclude(pk=latest.pk)
-            .order_by('-year', '-month')
-            .first()
-        )
+        prev = pair[1] if len(pair) > 1 else None
         change = 0.0
         if prev:
             prev_price = (
@@ -245,4 +264,5 @@ def ticker_api(request):
             'change': change,
         })
 
+    cache.set('market_ticker_prices_v1', prices, 60)
     return JsonResponse({'prices': prices})

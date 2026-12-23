@@ -1,3 +1,5 @@
+from decimal import Decimal
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -41,8 +43,19 @@ class CropPrice(models.Model):
     source = models.ForeignKey(MarketSource, on_delete=models.PROTECT, related_name='crop_prices')
 
     year = models.PositiveIntegerField()
-    month = models.PositiveSmallIntegerField(help_text="Month number 1–12")
+    month = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
+        help_text="Month number 1–12",
+    )
     price_date = models.DateField(null=True, blank=True)
+    hub = models.ForeignKey(
+        'MarketHub',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='monthly_prices',
+        help_text="Optional physical MarketHub link.",
+    )
 
     # Three strictly distinguished price channels (MWK per kg)
     price_farmgate_mwk = models.DecimalField(
@@ -65,6 +78,9 @@ class CropPrice(models.Model):
     class Meta:
         ordering = ['-year', '-month', 'crop__name']
         unique_together = ('crop', 'district', 'year', 'month')
+        indexes = [
+            models.Index(fields=['crop', '-year', '-month'], name='mkt_price_crop_ym_idx'),
+        ]
 
     def __str__(self):
         dist_str = f" ({self.district.name})" if self.district else " (National)"
@@ -150,7 +166,7 @@ class TransportCost(models.Model):
         ordering = ['from_location', 'to_market']
 
     def __str__(self):
-        return f"{self.from_location} &rarr; {self.to_market} ({self.cost_per_50kg_bag_mwk:,.0f} MWK/bag)"
+        return f"{self.from_location} -> {self.to_market} ({self.cost_per_50kg_bag_mwk:,.0f} MWK/bag)"
 
 
 class MarketHub(models.Model):
@@ -223,6 +239,9 @@ class DailyMarketPrice(models.Model):
     class Meta:
         unique_together = ('hub', 'crop', 'date')
         ordering = ['-date', 'crop__name']
+        indexes = [
+            models.Index(fields=['hub', '-date'], name='mkt_daily_hub_date_idx'),
+        ]
 
     def __str__(self):
         return f"{self.hub.name} — {self.crop.name} ({self.date}): FG {self.price_farmgate_mwk} / WS {self.price_wholesale_mwk} MWK"

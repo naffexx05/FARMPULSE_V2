@@ -1,27 +1,39 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="en" class="h-full">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign In · FarmPulse Malawi</title>
+  <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/dist/output.css' %}">
   <link rel="stylesheet" href="{% static 'css/farmpulse-professional.css' %}">
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
 
   <style>
     :root {
-      --fp-leaf:   #8FCB62;
-      --fp-gold:   #F5B800;
-      --fp-cyan:   #38BDF8;
+      --fp-leaf: #8FCB62;
+      --fp-gold: #F5B800;
+      --fp-cyan: #38BDF8;
       --fp-purple: #a78bfa;
-      --fp-dark:   #020704;
+      --fp-dark: #020704;
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -33,13 +45,36 @@
     }
 
     /* ── CUSTOM CURSOR ── */
-    #cur { position:fixed; width:36px; height:36px; border:2px solid var(--fp-leaf); border-radius:50%;
-           pointer-events:none; z-index:9999; transform:translate(-50%,-50%);
-           transition:transform .15s, border-color .3s, width .3s, height .3s;
-           mix-blend-mode:difference; }
-    #cur-dot { position:fixed; width:6px; height:6px; background:var(--fp-leaf); border-radius:50%;
-               pointer-events:none; z-index:9999; transform:translate(-50%,-50%); transition:transform .05s; }
-    body:has(input:focus) #cur { width:4px; height:4px; border-color:var(--fp-cyan); }
+    #cur {
+      position: fixed;
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--fp-leaf);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform .15s, border-color .3s, width .3s, height .3s;
+      mix-blend-mode: difference;
+    }
+
+    #cur-dot {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      background: var(--fp-leaf);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform .05s;
+    }
+
+    body:has(input:focus) #cur {
+      width: 4px;
+      height: 4px;
+      border-color: var(--fp-cyan);
+    }
 
     /* ── SPLIT LAYOUT ── */
     .login-wrap {
@@ -47,9 +82,30 @@
       grid-template-columns: 1fr 1fr;
       min-height: 100vh;
     }
+
     @media (max-width: 900px) {
-      .login-wrap { grid-template-columns: 1fr; }
-      .login-left  { display: none; }
+      .login-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .login-left {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .login-right {
+        padding: 24px 16px;
+      }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      #cur, #cur-dot {
+        display: none !important;
+      }
+      body, a, button {
+        cursor: auto !important;
+      }
     }
 
     /* ── LEFT CINEMATIC PANEL ── */
@@ -57,44 +113,69 @@
       position: relative;
       overflow: hidden;
       background: #010502;
-      display: flex; flex-direction: column;
-      justify-content: space-between; padding: 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px;
     }
 
     /* Field canvas BG */
     #field-canvas {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      pointer-events: none; opacity: .7;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: .7;
     }
 
     /* Particle nebula */
     #nebula-canvas {
-      position: absolute; inset: 0; width: 100%; height: 100%;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
     }
 
     /* Scanlines overlay */
     .login-left::after {
       content: '';
-      position: absolute; inset: 0; pointer-events: none; z-index: 1;
-      background: repeating-linear-gradient(
-        0deg, transparent, transparent 2px, rgba(0,0,0,.04) 2px, rgba(0,0,0,.04) 4px
-      );
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, .04) 2px, rgba(0, 0, 0, .04) 4px);
     }
 
-    .left-content { position: relative; z-index: 2; }
+    .left-content {
+      position: relative;
+      z-index: 2;
+    }
 
     /* Animated logo mark */
     .logo-mark {
-      width: 56px; height: 56px; border-radius: 18px;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
       background: linear-gradient(135deg, var(--fp-leaf), #10B981);
-      display: flex; align-items: center; justify-content: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       animation: logoPulse 3s ease-in-out infinite;
-      box-shadow: 0 0 30px rgba(143,203,98,.4);
+      box-shadow: 0 0 30px rgba(143, 203, 98, .4);
     }
+
     @keyframes logoPulse {
-      0%,100%{ box-shadow:0 0 20px rgba(143,203,98,.3); }
-      50%    { box-shadow:0 0 50px rgba(143,203,98,.7); }
+
+      0%,
+      100% {
+        box-shadow: 0 0 20px rgba(143, 203, 98, .3);
+      }
+
+      50% {
+        box-shadow: 0 0 50px rgba(143, 203, 98, .7);
+      }
     }
 
     /* Hero headline left */
@@ -105,734 +186,1090 @@
       color: #e8f4e0;
       letter-spacing: -.03em;
     }
-    .left-headline .accent { color: var(--fp-leaf); }
+
+    .left-headline .accent {
+      color: var(--fp-leaf);
+    }
 
     /* Floating stat chips */
     .stat-chip {
-      display: inline-flex; align-items: center; gap: 10px;
-      background: rgba(4,16,7,.8); backdrop-filter: blur(16px);
-      border: 1px solid rgba(143,203,98,.2); border-radius: 100px;
-      padding: 10px 18px; font-size: .78rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(4, 16, 7, .8);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(143, 203, 98, .2);
+      border-radius: 100px;
+      padding: 10px 18px;
+      font-size: .78rem;
     }
-    .stat-chip .dot { width:8px; height:8px; border-radius:50%; animation: chipBlink 2s ease-in-out infinite; }
-    @keyframes chipBlink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .stat-chip .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      animation: chipBlink 2s ease-in-out infinite;
+    }
+
+    @keyframes chipBlink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .3
+      }
+    }
 
     /* Scrolling ticker */
     .ticker-wrap {
-      overflow: hidden; white-space: nowrap;
-      border-top: 1px solid rgba(143,203,98,.1);
-      padding-top: 16px; margin-top: 24px;
+      overflow: hidden;
+      white-space: nowrap;
+      border-top: 1px solid rgba(143, 203, 98, .1);
+      padding-top: 16px;
+      margin-top: 24px;
     }
+
     .ticker-track {
       display: inline-block;
       animation: tickerScroll 22s linear infinite;
     }
+
     @keyframes tickerScroll {
-      0%   { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
+      0% {
+        transform: translateX(0);
+      }
+
+      100% {
+        transform: translateX(-50%);
+      }
     }
+
     .ticker-item {
-      display: inline; margin-right: 48px;
-      font-size: .68rem; color: rgba(232,244,224,.35);
-      font-family: 'JetBrains Mono', monospace; letter-spacing: .08em;
+      display: inline;
+      margin-right: 48px;
+      font-size: .68rem;
+      color: rgba(232, 244, 224, .35);
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: .08em;
     }
-    .ticker-item span { color: var(--fp-leaf); }
+
+    .ticker-item span {
+      color: var(--fp-leaf);
+    }
 
     /* Floating orbs */
     .orb {
-      position: absolute; border-radius: 50%; pointer-events: none;
-      filter: blur(80px); animation: orbDrift linear infinite;
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(80px);
+      animation: orbDrift linear infinite;
     }
+
     @keyframes orbDrift {
-      0%   { transform: translate(0,0) scale(1); }
-      33%  { transform: translate(30px,-20px) scale(1.1); }
-      66%  { transform: translate(-20px,30px) scale(.95); }
-      100% { transform: translate(0,0) scale(1); }
+      0% {
+        transform: translate(0, 0) scale(1);
+      }
+
+      33% {
+        transform: translate(30px, -20px) scale(1.1);
+      }
+
+      66% {
+        transform: translate(-20px, 30px) scale(.95);
+      }
+
+      100% {
+        transform: translate(0, 0) scale(1);
+      }
     }
 
     /* ── RIGHT AUTH PANEL ── */
     .login-right {
-      position: relative; overflow: hidden;
-      background: rgba(2,7,4,.97);
-      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      overflow: hidden;
+      background: rgba(2, 7, 4, .97);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 40px 24px;
     }
+
     .login-right::before {
       content: '';
-      position: absolute; inset: 0; pointer-events: none;
-      background: radial-gradient(ellipse at 50% 0%, rgba(143,203,98,.07) 0%, transparent 60%);
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 0%, rgba(143, 203, 98, .07) 0%, transparent 60%);
     }
 
     .auth-box {
-      width: 100%; max-width: 440px; position: relative; z-index: 2;
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+      z-index: 2;
     }
 
     /* Role tab */
     .role-tabs {
-      display: grid; grid-template-columns: 1fr 1fr;
-      background: rgba(4,16,7,.9); border: 1px solid rgba(143,203,98,.12);
-      border-radius: 14px; padding: 4px; gap: 4px; margin-bottom: 28px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(4, 16, 7, .9);
+      border: 1px solid rgba(143, 203, 98, .12);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 28px;
     }
+
     .role-tab {
-      padding: 10px 16px; border-radius: 10px; border: none;
-      font-size: .8rem; font-weight: 700; cursor: none;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: all .3s cubic-bezier(.16,1,.3,1); font-family: inherit;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: .8rem;
+      font-weight: 700;
+      cursor: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all .3s cubic-bezier(.16, 1, .3, 1);
+      font-family: inherit;
     }
+
     .role-tab.active-farmer {
-      background: rgba(143,203,98,.18); color: #8FCB62;
-      border: 1px solid rgba(143,203,98,.35);
-      box-shadow: 0 0 20px rgba(143,203,98,.15);
+      background: rgba(143, 203, 98, .18);
+      color: #8FCB62;
+      border: 1px solid rgba(143, 203, 98, .35);
+      box-shadow: 0 0 20px rgba(143, 203, 98, .15);
     }
+
     .role-tab.active-admin {
-      background: rgba(245,184,0,.15); color: #F5B800;
-      border: 1px solid rgba(245,184,0,.3);
-      box-shadow: 0 0 20px rgba(245,184,0,.12);
+      background: rgba(245, 184, 0, .15);
+      color: #F5B800;
+      border: 1px solid rgba(245, 184, 0, .3);
+      box-shadow: 0 0 20px rgba(245, 184, 0, .12);
     }
-    .role-tab.inactive { color: rgba(232,244,224,.3); background: transparent; border: 1px solid transparent; }
-    .role-tab:hover.inactive { color: rgba(232,244,224,.6); background: rgba(255,255,255,.03); }
+
+    .role-tab.inactive {
+      color: rgba(232, 244, 224, .3);
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    .role-tab:hover.inactive {
+      color: rgba(232, 244, 224, .6);
+      background: rgba(255, 255, 255, .03);
+    }
 
     /* Auth card */
     .auth-card {
-      background: rgba(4,16,7,.75); backdrop-filter: blur(24px);
-      border: 1px solid rgba(143,203,98,.14); border-radius: 24px;
-      padding: 36px; position: relative; overflow: hidden;
+      background: rgba(4, 16, 7, .75);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(143, 203, 98, .14);
+      border-radius: 24px;
+      padding: 36px;
+      position: relative;
+      overflow: hidden;
     }
+
     .auth-card::before {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(143,203,98,.4), transparent);
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(143, 203, 98, .4), transparent);
     }
 
     /* Glow border on focus */
-    .auth-card.glow-farmer { box-shadow: 0 0 60px rgba(143,203,98,.12), 0 0 0 1px rgba(143,203,98,.2); }
-    .auth-card.glow-admin  { box-shadow: 0 0 60px rgba(245,184,0,.1),  0 0 0 1px rgba(245,184,0,.2); }
+    .auth-card.glow-farmer {
+      box-shadow: 0 0 60px rgba(143, 203, 98, .12), 0 0 0 1px rgba(143, 203, 98, .2);
+    }
+
+    .auth-card.glow-admin {
+      box-shadow: 0 0 60px rgba(245, 184, 0, .1), 0 0 0 1px rgba(245, 184, 0, .2);
+    }
 
     /* Input field */
     .fp-field {
-      position: relative; margin-bottom: 18px;
+      position: relative;
+      margin-bottom: 18px;
     }
+
     .fp-field label {
-      display: block; font-size: .72rem; font-weight: 700;
-      color: rgba(232,244,224,.5); letter-spacing: .08em;
-      text-transform: uppercase; margin-bottom: 7px;
+      display: block;
+      font-size: .72rem;
+      font-weight: 700;
+      color: rgba(232, 244, 224, .5);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 7px;
     }
+
     .fp-field input {
-      width: 100%; background: rgba(2,7,4,.8);
-      border: 1px solid rgba(143,203,98,.15); border-radius: 12px;
-      color: #e8f4e0; font-family: inherit; font-size: .9rem;
+      width: 100%;
+      background: rgba(2, 7, 4, .8);
+      border: 1px solid rgba(143, 203, 98, .15);
+      border-radius: 12px;
+      color: #e8f4e0;
+      font-family: inherit;
+      font-size: .9rem;
       padding: 13px 16px 13px 44px;
       transition: border-color .3s, box-shadow .3s;
       outline: none;
     }
+
     .fp-field input:focus {
-      border-color: rgba(143,203,98,.5);
-      box-shadow: 0 0 0 3px rgba(143,203,98,.1), inset 0 0 20px rgba(143,203,98,.03);
+      border-color: rgba(143, 203, 98, .5);
+      box-shadow: 0 0 0 3px rgba(143, 203, 98, .1), inset 0 0 20px rgba(143, 203, 98, .03);
     }
-    .fp-field input::placeholder { color: rgba(232,244,224,.2); }
+
+    .fp-field input::placeholder {
+      color: rgba(232, 244, 224, .2);
+    }
+
     .fp-field .field-icon {
-      position: absolute; left: 14px; top: 38px;
-      color: rgba(232,244,224,.3); pointer-events: none;
+      position: absolute;
+      left: 14px;
+      top: 38px;
+      color: rgba(232, 244, 224, .3);
+      pointer-events: none;
       transition: color .3s;
     }
-    .fp-field input:focus ~ .field-icon,
-    .fp-field:has(input:focus) .field-icon { color: var(--fp-leaf); }
+
+    .fp-field input:focus~.field-icon,
+    .fp-field:has(input:focus) .field-icon {
+      color: var(--fp-leaf);
+    }
 
     /* Password toggle */
     .pw-toggle {
-      position: absolute; right: 14px; top: 38px;
-      color: rgba(232,244,224,.3); cursor: none; border: none;
-      background: none; padding: 2px; transition: color .3s;
+      position: absolute;
+      right: 14px;
+      top: 38px;
+      color: rgba(232, 244, 224, .3);
+      cursor: none;
+      border: none;
+      background: none;
+      padding: 2px;
+      transition: color .3s;
     }
-    .pw-toggle:hover { color: var(--fp-leaf); }
+
+    .pw-toggle:hover {
+      color: var(--fp-leaf);
+    }
 
     /* Submit button */
     .submit-btn {
-      width: 100%; padding: 15px; border-radius: 14px; border: none;
-      font-family: inherit; font-size: .92rem; font-weight: 800;
-      cursor: none; position: relative; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
+      font-family: inherit;
+      font-size: .92rem;
+      font-weight: 800;
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
       transition: transform .2s, box-shadow .2s;
       margin-top: 8px;
     }
+
     .submit-btn-farmer {
       background: linear-gradient(135deg, #6ab040, #8FCB62, #10B981);
       background-size: 200% 200%;
       color: #020704;
       animation: btnShimmer 4s ease infinite;
-      box-shadow: 0 8px 32px rgba(143,203,98,.3);
+      box-shadow: 0 8px 32px rgba(143, 203, 98, .3);
     }
+
     .submit-btn-admin {
       background: linear-gradient(135deg, #c99500, #F5B800, #fbbf24);
       background-size: 200% 200%;
       color: #020704;
       animation: btnShimmer 4s ease infinite;
-      box-shadow: 0 8px 32px rgba(245,184,0,.3);
+      box-shadow: 0 8px 32px rgba(245, 184, 0, .3);
     }
+
     @keyframes btnShimmer {
-      0%  { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100%{ background-position: 0% 50%; }
+      0% {
+        background-position: 0% 50%;
+      }
+
+      50% {
+        background-position: 100% 50%;
+      }
+
+      100% {
+        background-position: 0% 50%;
+      }
     }
-    .submit-btn:hover { transform: translateY(-2px) scale(1.01); }
-    .submit-btn:active{ transform: translateY(0) scale(.99); }
+
+    .submit-btn:hover {
+      transform: translateY(-2px) scale(1.01);
+    }
+
+    .submit-btn:active {
+      transform: translateY(0) scale(.99);
+    }
 
     /* Ripple on submit */
     .btn-ripple {
-      position: absolute; border-radius: 50%;
-      background: rgba(255,255,255,.3);
-      transform: scale(0); animation: rippleOut .6s ease-out forwards;
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .3);
+      transform: scale(0);
+      animation: rippleOut .6s ease-out forwards;
       pointer-events: none;
     }
-    @keyframes rippleOut { to { transform: scale(4); opacity: 0; } }
+
+    @keyframes rippleOut {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
 
     /* Demo credentials */
     .demo-bar {
-      border-top: 1px solid rgba(143,203,98,.1); margin-top: 24px; padding-top: 20px;
+      border-top: 1px solid rgba(143, 203, 98, .1);
+      margin-top: 24px;
+      padding-top: 20px;
     }
+
     .demo-btn {
-      flex: 1; padding: 10px 12px;
-      background: rgba(4,16,7,.8); border: 1px solid rgba(143,203,98,.12);
-      border-radius: 12px; cursor: none; text-align: left; font-family: inherit;
-      transition: all .25s cubic-bezier(.16,1,.3,1); position: relative; overflow: hidden;
+      flex: 1;
+      padding: 10px 12px;
+      background: rgba(4, 16, 7, .8);
+      border: 1px solid rgba(143, 203, 98, .12);
+      border-radius: 12px;
+      cursor: none;
+      text-align: left;
+      font-family: inherit;
+      transition: all .25s cubic-bezier(.16, 1, .3, 1);
+      position: relative;
+      overflow: hidden;
     }
+
     .demo-btn::after {
-      content: ''; position: absolute; inset: 0;
-      background: linear-gradient(135deg, rgba(143,203,98,.06), transparent);
-      opacity: 0; transition: opacity .3s;
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(143, 203, 98, .06), transparent);
+      opacity: 0;
+      transition: opacity .3s;
     }
-    .demo-btn:hover { border-color: rgba(143,203,98,.35); transform: translateY(-2px); }
-    .demo-btn:hover::after { opacity: 1; }
-    .demo-btn-admin:hover { border-color: rgba(245,184,0,.35); }
-    .demo-btn-admin::after { background: linear-gradient(135deg, rgba(245,184,0,.06), transparent); }
+
+    .demo-btn:hover {
+      border-color: rgba(143, 203, 98, .35);
+      transform: translateY(-2px);
+    }
+
+    .demo-btn:hover::after {
+      opacity: 1;
+    }
+
+    .demo-btn-admin:hover {
+      border-color: rgba(245, 184, 0, .35);
+    }
+
+    .demo-btn-admin::after {
+      background: linear-gradient(135deg, rgba(245, 184, 0, .06), transparent);
+    }
 
     /* Live satellite status badge */
     .sat-badge {
-      display: inline-flex; align-items: center; gap: 7px;
-      background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.2);
-      border-radius: 100px; padding: 5px 12px; font-size: .68rem;
-      color: #38BDF8; font-family: 'JetBrains Mono', monospace;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(56, 189, 248, .08);
+      border: 1px solid rgba(56, 189, 248, .2);
+      border-radius: 100px;
+      padding: 5px 12px;
+      font-size: .68rem;
+      color: #38BDF8;
+      font-family: 'JetBrains Mono', monospace;
     }
+
     .sat-badge .live-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: #38BDF8;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38BDF8;
       animation: livePulse 1.5s ease-in-out infinite;
     }
-    @keyframes livePulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(56,189,248,.4)} 50%{opacity:.6;box-shadow:0 0 0 5px rgba(56,189,248,0)} }
+
+    @keyframes livePulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, .4)
+      }
+
+      50% {
+        opacity: .6;
+        box-shadow: 0 0 0 5px rgba(56, 189, 248, 0)
+      }
+    }
 
     /* Floating particles on right panel */
-    #auth-particles { position:absolute; inset:0; pointer-events:none; z-index:0; }
+    #auth-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
 
     /* ── RETRO TERMINAL LINES ── */
     .terminal-log {
       font-family: 'JetBrains Mono', monospace;
-      font-size: .65rem; color: rgba(143,203,98,.35);
-      border-top: 1px solid rgba(143,203,98,.06);
-      padding-top: 12px; margin-top: 20px;
-      max-height: 60px; overflow: hidden;
+      font-size: .65rem;
+      color: rgba(143, 203, 98, .35);
+      border-top: 1px solid rgba(143, 203, 98, .06);
+      padding-top: 12px;
+      margin-top: 20px;
+      max-height: 60px;
+      overflow: hidden;
       position: relative;
     }
+
     .terminal-log::after {
-      content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 24px;
-      background: linear-gradient(transparent, rgba(2,7,4,.97));
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 24px;
+      background: linear-gradient(transparent, rgba(2, 7, 4, .97));
     }
-    .t-line { animation: tLineIn .3s ease forwards; opacity: 0; }
-    @keyframes tLineIn { to { opacity: 1; } }
+
+    .t-line {
+      animation: tLineIn .3s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes tLineIn {
+      to {
+        opacity: 1;
+      }
+    }
 
     /* ── WARP ENTER ANIMATION ── */
     @keyframes pageIn {
-      from { opacity: 0; transform: scale(.97) translateY(16px); }
-      to   { opacity: 1; transform: scale(1)  translateY(0); }
+      from {
+        opacity: 0;
+        transform: scale(.97) translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
-    .auth-box { animation: pageIn .7s cubic-bezier(.16,1,.3,1) forwards; }
+
+    .auth-box {
+      animation: pageIn .7s cubic-bezier(.16, 1, .3, 1) forwards;
+    }
 
     /* ── FARM WORLD MORPH (bottom of left panel) ── */
-    .world-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+    .world-stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
 
     /* Tooltip on demo hover */
     .cred-tooltip {
-      position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-      background: rgba(4,16,7,.95); border: 1px solid rgba(143,203,98,.2);
-      border-radius: 8px; padding: 6px 12px; font-size: .68rem; white-space: nowrap;
-      color: #8FCB62; pointer-events: none; opacity: 0; transition: opacity .2s;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(4, 16, 7, .95);
+      border: 1px solid rgba(143, 203, 98, .2);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: .68rem;
+      white-space: nowrap;
+      color: #8FCB62;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .2s;
     }
-    .demo-btn:hover .cred-tooltip { opacity: 1; }
+
+    .demo-btn:hover .cred-tooltip {
+      opacity: 1;
+    }
 
     /* Error flash */
     .error-flash {
-      background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25);
-      border-radius: 10px; padding: 10px 14px; font-size: .78rem; color: #fca5a5;
-      display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+      background: rgba(239, 68, 68, .1);
+      border: 1px solid rgba(239, 68, 68, .25);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: .78rem;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
       animation: pageIn .4s ease;
     }
 
     /* Scroll-reveal */
-    .sr { opacity:0; transform:translateY(24px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
-    .sr.in { opacity:1; transform:translateY(0); }
-    .sr.d1 { transition-delay:.1s; } .sr.d2 { transition-delay:.2s; }
-    .sr.d3 { transition-delay:.3s; } .sr.d4 { transition-delay:.4s; }
+    .sr {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .7s cubic-bezier(.16, 1, .3, 1), transform .7s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .sr.in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr.d1 {
+      transition-delay: .1s;
+    }
+
+    .sr.d2 {
+      transition-delay: .2s;
+    }
+
+    .sr.d3 {
+      transition-delay: .3s;
+    }
+
+    .sr.d4 {
+      transition-delay: .4s;
+    }
   </style>
 </head>
+
 <body>
 
-<!-- ── CUSTOM CURSOR ── -->
-<div id="cur"></div>
-<div id="cur-dot"></div>
+  <!-- ── CUSTOM CURSOR ── -->
+  <div id="cur"></div>
+  <div id="cur-dot"></div>
 
-<div class="login-wrap">
+  <div class="login-wrap">
 
-  <!-- ════════════════════════════════════
+    <!-- ════════════════════════════════════
        LEFT: CINEMATIC FARM WORLD
   ════════════════════════════════════ -->
-  <div class="login-left">
+    <div class="login-left">
 
-    <!-- Orbs -->
-    <div class="orb" style="width:400px;height:400px;background:rgba(143,203,98,.06);top:-100px;left:-100px;animation-duration:18s"></div>
-    <div class="orb" style="width:300px;height:300px;background:rgba(56,189,248,.05);bottom:50px;right:-80px;animation-duration:14s;animation-delay:-5s"></div>
-    <div class="orb" style="width:200px;height:200px;background:rgba(167,139,250,.04);top:40%;left:30%;animation-duration:22s;animation-delay:-9s"></div>
+      <!-- Orbs -->
+      <div class="orb"
+        style="width:400px;height:400px;background:rgba(143,203,98,.06);top:-100px;left:-100px;animation-duration:18s">
+      </div>
+      <div class="orb"
+        style="width:300px;height:300px;background:rgba(56,189,248,.05);bottom:50px;right:-80px;animation-duration:14s;animation-delay:-5s">
+      </div>
+      <div class="orb"
+        style="width:200px;height:200px;background:rgba(167,139,250,.04);top:40%;left:30%;animation-duration:22s;animation-delay:-9s">
+      </div>
 
-    <!-- Field canvas -->
-    <canvas id="field-canvas"></canvas>
-    <!-- Nebula / particle canvas -->
-    <canvas id="nebula-canvas"></canvas>
+      <!-- Field canvas -->
+      <canvas id="field-canvas"></canvas>
+      <!-- Nebula / particle canvas -->
+      <canvas id="nebula-canvas"></canvas>
 
-    <!-- TOP: Brand -->
-    <div class="left-content sr in">
-      <div class="flex items-center gap-3 mb-10">
-        <a href="/" class="logo-mark">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#020704" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a9 9 0 0 1 9 9c0 4.17-2.84 7.67-6.72 8.65L12 22l-2.28-2.35C5.84 18.67 3 15.17 3 11a9 9 0 0 1 9-9z"/><circle cx="12" cy="11" r="3"/></svg>
-        </a>
-        <div>
-          <div style="font-weight:900;font-size:.95rem;color:#e8f4e0;letter-spacing:-.01em">FarmPulse Malawi</div>
-          <div style="font-size:.62rem;color:rgba(232,244,224,.35);letter-spacing:.1em;text-transform:uppercase">Agricultural Intelligence OS</div>
+      <!-- TOP: Brand -->
+      <div class="left-content sr in">
+        <div class="flex items-center gap-3 mb-10">
+          <a href="/" style="display:inline-flex;align-items:center">
+            <img src="{% static 'images/farmpulse-logo-dark.png' %}" alt="FarmPulse Malawi" style="height:48px;width:auto;object-fit:contain;filter:drop-shadow(0 0 18px rgba(143,203,98,.25))">
+          </a>
         </div>
-      </div>
 
-      <!-- Champion Badge -->
-      <div class="sat-badge mb-6" style="background:rgba(245,184,0,.08);border-color:rgba(245,184,0,.2);color:#F5B800">
-        <span style="font-size:.8rem">🏆</span>
-        <span>Mzuzu University ICT Exhibition 2026 · 1st Place</span>
-      </div>
-
-      <!-- Main headline -->
-      <h1 class="left-headline mb-6">
-        Africa's<br>
-        <span class="accent">Smartest</span><br>
-        Farm Brain
-      </h1>
-      <p style="color:rgba(232,244,224,.4);font-size:.9rem;line-height:1.8;margin-bottom:32px;max-width:360px">
-        From satellite NDVI to USSD *384#, FarmPulse gives every Malawian smallholder the intelligence of a world-class agronomist — in their pocket, in their language, offline or online.
-      </p>
-
-      <!-- Floating stat chips -->
-      <div class="world-stats mb-8">
-        <div class="stat-chip">
-          <div class="dot" style="background:#8FCB62"></div>
-          <span style="font-weight:700;color:#8FCB62;font-family:'JetBrains Mono',monospace">15</span>
-          <span style="color:rgba(232,244,224,.5)">Farmers Live</span>
+        <!-- Champion Badge -->
+        <div class="sat-badge mb-6"
+          style="background:rgba(245,184,0,.08);border-color:rgba(245,184,0,.2);color:#F5B800">
+          <span style="font-size:.8rem">🏆</span>
+          <span>Mzuzu University ICT Exhibition 2026 · 1st Place</span>
         </div>
-        <div class="stat-chip">
-          <div class="dot" style="background:#38BDF8;animation-delay:.5s"></div>
-          <span style="font-weight:700;color:#38BDF8;font-family:'JetBrains Mono',monospace">48.5ha</span>
-          <span style="color:rgba(232,244,224,.5)">Monitored</span>
-        </div>
-        <div class="stat-chip">
-          <div class="dot" style="background:#F5B800;animation-delay:1s"></div>
-          <span style="font-weight:700;color:#F5B800;font-family:'JetBrains Mono',monospace">94.3%</span>
-          <span style="color:rgba(232,244,224,.5)">AI Accuracy</span>
-        </div>
-      </div>
 
-      <!-- Live satellite badge -->
-      <div class="sat-badge mb-4">
-        <div class="live-dot"></div>
-        <span>Sentinel-2 · Last Pass: 03:14 UTC · Next: 08:29 UTC</span>
-      </div>
-    </div>
+        <!-- Main headline -->
+        <h1 class="left-headline mb-6">
+          Africa's<br>
+          <span class="accent">Smartest</span><br>
+          Farm Brain
+        </h1>
+        <p style="color:rgba(232,244,224,.4);font-size:.9rem;line-height:1.8;margin-bottom:32px;max-width:360px">
+          From satellite NDVI to USSD *384#, FarmPulse gives every Malawian smallholder the intelligence of a
+          world-class agronomist — in their pocket, in their language, offline or online.
+        </p>
 
-    <!-- BOTTOM: Scrolling ticker -->
-    <div class="left-content">
-      <div class="ticker-wrap">
-        <div class="ticker-track">
-          <span class="ticker-item">🌱 Brian Nankhuni · Mzuzu Highlands · <span>Maize NDVI 0.72 Healthy</span></span>
-          <span class="ticker-item">🛰️ Sentinel-2 B4/B8 · <span>Kasungu moisture -12%</span> · Action recommended</span>
-          <span class="ticker-item">💰 Soya Lilongwe · <span>MK 1,340/kg</span> · ↑ 4.2% this week</span>
-          <span class="ticker-item">🌦️ DCCMS 14-day · <span>186mm projected</span> · La Niña caution active</span>
-          <span class="ticker-item">📱 USSD *384# · <span>Tumbuka advisory sent</span> · MW-RUP-0812</span>
-          <span class="ticker-item">🤖 Mlimi AI · <span>Apply 1 bag/ha lime before Dec 15</span> · Chikondi Farm</span>
-          <!-- Dupe for seamless loop -->
-          <span class="ticker-item">🌱 Brian Nankhuni · Mzuzu Highlands · <span>Maize NDVI 0.72 Healthy</span></span>
-          <span class="ticker-item">🛰️ Sentinel-2 B4/B8 · <span>Kasungu moisture -12%</span> · Action recommended</span>
-          <span class="ticker-item">💰 Soya Lilongwe · <span>MK 1,340/kg</span> · ↑ 4.2% this week</span>
-          <span class="ticker-item">🌦️ DCCMS 14-day · <span>186mm projected</span> · La Niña caution active</span>
-          <span class="ticker-item">📱 USSD *384# · <span>Tumbuka advisory sent</span> · MW-RUP-0812</span>
-          <span class="ticker-item">🤖 Mlimi AI · <span>Apply 1 bag/ha lime before Dec 15</span> · Chikondi Farm</span>
-        </div>
-      </div>
-      <div style="font-size:.6rem;color:rgba(232,244,224,.2);margin-top:12px;font-family:'JetBrains Mono',monospace;letter-spacing:.08em">
-        © 2026 FarmPulse Malawi · Mzuzu University · Brian Nankhuni & Miriam Chiphaka
-      </div>
-    </div>
-  </div>
-
-  <!-- ════════════════════════════════════
-       RIGHT: AUTH FORM
-  ════════════════════════════════════ -->
-  <div class="login-right">
-
-    <canvas id="auth-particles" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
-
-    <div class="auth-box">
-
-      <!-- Back link (mobile) + header -->
-      <div class="text-center mb-8 sr in">
-        <div class="flex items-center justify-center gap-3 mb-4">
-          <div class="logo-mark" style="width:48px;height:48px;border-radius:14px">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#020704" stroke-width="2.5" stroke-linecap="round"><path d="M12 2a9 9 0 0 1 9 9c0 4.17-2.84 7.67-6.72 8.65L12 22l-2.28-2.35C5.84 18.67 3 15.17 3 11a9 9 0 0 1 9-9z"/><circle cx="12" cy="11" r="3"/></svg>
+        <!-- Floating stat chips -->
+        <div class="world-stats mb-8">
+          <div class="stat-chip">
+            <div class="dot" style="background:#8FCB62"></div>
+            <span style="font-weight:700;color:#8FCB62;font-family:'JetBrains Mono',monospace">15</span>
+            <span style="color:rgba(232,244,224,.5)">Farmers Live</span>
+          </div>
+          <div class="stat-chip">
+            <div class="dot" style="background:#38BDF8;animation-delay:.5s"></div>
+            <span style="font-weight:700;color:#38BDF8;font-family:'JetBrains Mono',monospace">48.5ha</span>
+            <span style="color:rgba(232,244,224,.5)">Monitored</span>
+          </div>
+          <div class="stat-chip">
+            <div class="dot" style="background:#F5B800;animation-delay:1s"></div>
+            <span style="font-weight:700;color:#F5B800;font-family:'JetBrains Mono',monospace">94.3%</span>
+            <span style="color:rgba(232,244,224,.5)">AI Accuracy</span>
           </div>
         </div>
-        <h2 style="font-size:1.5rem;font-weight:900;color:#e8f4e0;letter-spacing:-.02em">Welcome back</h2>
-        <p style="font-size:.8rem;color:rgba(232,244,224,.4);margin-top:4px">Sign in to your FarmPulse account</p>
-        <a href="/" style="display:inline-flex;align-items:center;gap:5px;font-size:.72rem;color:rgba(232,244,224,.3);margin-top:8px;text-decoration:none;transition:color .2s" onmouseover="this.style.color='#8FCB62'" onmouseout="this.style.color='rgba(232,244,224,.3)'">
-          ← Back to landing page
-        </a>
+
+        <!-- Live satellite badge -->
+        <div class="sat-badge mb-4">
+          <div class="live-dot"></div>
+          <span>Sentinel-2 · Last Pass: 03:14 UTC · Next: 08:29 UTC</span>
+        </div>
       </div>
 
-      <!-- Role tabs -->
-      <div class="role-tabs sr in d1" id="role-tabs">
-        <button class="role-tab active-farmer" id="tab-farmer" onclick="selectRole('farmer')" type="button">
-          <span style="font-size:1rem">🌱</span> Farmer
-        </button>
-        <button class="role-tab inactive" id="tab-admin" onclick="selectRole('admin')" type="button">
-          <span style="font-size:1rem">🛡️</span> DADO / Admin
-        </button>
+      <!-- BOTTOM: Scrolling ticker -->
+      <div class="left-content">
+        <div class="ticker-wrap">
+          <div class="ticker-track">
+            <span class="ticker-item">🌱 Brian Nankhuni · Mzuzu Highlands · <span>Maize NDVI 0.72 Healthy</span></span>
+            <span class="ticker-item">🛰️ Sentinel-2 B4/B8 · <span>Kasungu moisture -12%</span> · Action
+              recommended</span>
+            <span class="ticker-item">💰 Soya Lilongwe · <span>MK 1,340/kg</span> · ↑ 4.2% this week</span>
+            <span class="ticker-item">🌦️ DCCMS 14-day · <span>186mm projected</span> · La Niña caution active</span>
+            <span class="ticker-item">📱 USSD *384# · <span>Tumbuka advisory sent</span> · MW-RUP-0812</span>
+            <span class="ticker-item">🤖 Mlimi AI · <span>Apply 1 bag/ha lime before Dec 15</span> · Chikondi
+              Farm</span>
+            <!-- Dupe for seamless loop -->
+            <span class="ticker-item">🌱 Brian Nankhuni · Mzuzu Highlands · <span>Maize NDVI 0.72 Healthy</span></span>
+            <span class="ticker-item">🛰️ Sentinel-2 B4/B8 · <span>Kasungu moisture -12%</span> · Action
+              recommended</span>
+            <span class="ticker-item">💰 Soya Lilongwe · <span>MK 1,340/kg</span> · ↑ 4.2% this week</span>
+            <span class="ticker-item">🌦️ DCCMS 14-day · <span>186mm projected</span> · La Niña caution active</span>
+            <span class="ticker-item">📱 USSD *384# · <span>Tumbuka advisory sent</span> · MW-RUP-0812</span>
+            <span class="ticker-item">🤖 Mlimi AI · <span>Apply 1 bag/ha lime before Dec 15</span> · Chikondi
+              Farm</span>
+          </div>
+        </div>
+        <div
+          style="font-size:.6rem;color:rgba(232,244,224,.2);margin-top:12px;font-family:'JetBrains Mono',monospace;letter-spacing:.08em">
+          © 2026 FarmPulse Malawi · Mzuzu University · Brian Nankhuni & Miriam Chiphaka
+        </div>
       </div>
+    </div>
 
-      <!-- Auth card -->
-      <div class="auth-card glow-farmer sr in d2" id="auth-card">
+    <!-- ════════════════════════════════════
+       RIGHT: AUTH FORM
+  ════════════════════════════════════ -->
+    <div class="login-right">
 
-        <!-- Role label -->
-        <div style="margin-bottom:20px">
-          <div id="role-heading" style="font-size:1rem;font-weight:800;color:#e8f4e0">Smallholder Farmer Sign In</div>
-          <div id="role-subheading" style="font-size:.74rem;color:rgba(232,244,224,.4);margin-top:4px;line-height:1.6">Access your farm telemetry, crop plans, satellite health maps, and Mlimi AI.</div>
+      <canvas id="auth-particles"
+        style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
+
+      <div class="auth-box">
+
+        <!-- Back link (mobile) + header -->
+        <div class="text-center mb-8 sr in">
+          <div class="flex items-center justify-center gap-3 mb-4">
+            <img src="{% static 'images/farmpulse-mark-dark.png' %}" alt="FarmPulse Malawi" style="width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 0 16px rgba(143,203,98,.35))">
+          </div>
+          <h2 style="font-size:1.5rem;font-weight:900;color:#e8f4e0;letter-spacing:-.02em">Welcome back</h2>
+          <p style="font-size:.8rem;color:rgba(232,244,224,.4);margin-top:4px">Sign in to your FarmPulse account</p>
+          <a href="/"
+            style="display:inline-flex;align-items:center;gap:5px;font-size:.72rem;color:rgba(232,244,224,.3);margin-top:8px;text-decoration:none;transition:color .2s"
+            onmouseover="this.style.color='#8FCB62'" onmouseout="this.style.color='rgba(232,244,224,.3)'">
+            ← Back to landing page
+          </a>
         </div>
 
-        <!-- Django messages -->
-        {% if messages %}
+        <!-- Role tabs -->
+        <div class="role-tabs sr in d1" id="role-tabs">
+          <button class="role-tab active-farmer" id="tab-farmer" onclick="selectRole('farmer')" type="button">
+            <span style="font-size:1rem">🌱</span> Farmer
+          </button>
+          <button class="role-tab inactive" id="tab-admin" onclick="selectRole('admin')" type="button">
+            <span style="font-size:1rem">🛡️</span> DADO / Admin
+          </button>
+        </div>
+
+        <!-- Auth card -->
+        <div class="auth-card glow-farmer sr in d2" id="auth-card">
+
+          <!-- Role label -->
+          <div style="margin-bottom:20px">
+            <div id="role-heading" style="font-size:1rem;font-weight:800;color:#e8f4e0">Smallholder Farmer Sign In</div>
+            <div id="role-subheading"
+              style="font-size:.74rem;color:rgba(232,244,224,.4);margin-top:4px;line-height:1.6">Access your farm
+              telemetry, crop plans, satellite health maps, and Mlimi AI.</div>
+          </div>
+
+          <!-- Django messages -->
+          {% if messages %}
           {% for message in messages %}
           <div class="error-flash">
             <span style="font-size:1rem">⚠️</span>
             <span>{{ message }}</span>
           </div>
           {% endfor %}
-        {% endif %}
+          {% endif %}
 
-        {% if form.non_field_errors %}
+          {% if form.non_field_errors %}
           <div class="error-flash">
             <span style="font-size:1rem">⚠️</span>
             <span>{{ form.non_field_errors.0 }}</span>
           </div>
-        {% endif %}
+          {% endif %}
 
-        <!-- Form -->
-        <form method="post" id="login-form" novalidate>
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ next }}">
+          <!-- Form -->
+          <form method="post" id="login-form" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
 
-          <!-- Username -->
-          <div class="fp-field">
-            <label for="id_username">Username or Email</label>
-            <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-            <input type="text" name="username" id="id_username" autofocus required
-              placeholder="naffe or admin"
-              value="{{ form.username.value|default:'' }}">
-            {% if form.username.errors %}
+            <!-- Username -->
+            <div class="fp-field">
+              <label for="id_username">Username or Email</label>
+              <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+              </svg>
+              <input type="text" name="username" id="id_username" autofocus required placeholder="naffe or admin"
+                value="{{ form.username.value|default:'' }}">
+              {% if form.username.errors %}
               <div style="font-size:.7rem;color:#fca5a5;margin-top:5px">⚠ {{ form.username.errors.0 }}</div>
-            {% endif %}
-          </div>
+              {% endif %}
+            </div>
 
-          <!-- Password -->
-          <div class="fp-field" style="margin-bottom:8px">
-            <label for="id_password">
-              <span>Password</span>
-              <a href="{% url 'accounts:password_reset' %}" style="font-weight:400;color:rgba(143,203,98,.6);float:right;text-transform:none;letter-spacing:0;font-size:.7rem" onmouseover="this.style.color='#8FCB62'" onmouseout="this.style.color='rgba(143,203,98,.6)'">Forgot?</a>
-            </label>
-            <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <input type="password" name="password" id="id_password" required placeholder="••••••••">
-            <button type="button" class="pw-toggle" id="pw-eye" onclick="togglePw()">
-              <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-            {% if form.password.errors %}
+            <!-- Password -->
+            <div class="fp-field" style="margin-bottom:8px">
+              <label for="id_password">
+                <span>Password</span>
+                <a href="{% url 'accounts:password_reset' %}"
+                  style="font-weight:400;color:rgba(143,203,98,.6);float:right;text-transform:none;letter-spacing:0;font-size:.7rem"
+                  onmouseover="this.style.color='#8FCB62'"
+                  onmouseout="this.style.color='rgba(143,203,98,.6)'">Forgot?</a>
+              </label>
+              <svg class="field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <input type="password" name="password" id="id_password" required placeholder="••••••••">
+              <button type="button" class="pw-toggle" id="pw-eye" onclick="togglePw()">
+                <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+              {% if form.password.errors %}
               <div style="font-size:.7rem;color:#fca5a5;margin-top:5px">⚠ {{ form.password.errors.0 }}</div>
-            {% endif %}
-          </div>
+              {% endif %}
+            </div>
 
-          <!-- Submit -->
-          <button type="submit" class="submit-btn submit-btn-farmer" id="submit-btn" onclick="ripple(event, this)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" id="submit-icon"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-            <span id="submit-label">Sign In to Farmer Dashboard</span>
-          </button>
-        </form>
+            <!-- Submit -->
+            <button type="submit" class="submit-btn submit-btn-farmer" id="submit-btn" onclick="ripple(event, this)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                stroke-linecap="round" id="submit-icon">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" y1="12" x2="3" y2="12" />
+              </svg>
+              <span id="submit-label">Sign In to Farmer Dashboard</span>
+            </button>
+          </form>
 
-        <!-- Demo credentials -->
-        <div class="demo-bar">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-            <span style="font-size:.7rem;color:rgba(232,244,224,.35);font-weight:600;letter-spacing:.06em;text-transform:uppercase">⚡ Instant Demo Access</span>
-            <span style="font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(232,244,224,.2)">Password123!</span>
+          {% if demo_mode %}
+          <!-- Demo credentials (only shown when DEMO_MODE=True) -->
+          <div class="demo-bar">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <span
+                style="font-size:.7rem;color:rgba(232,244,224,.35);font-weight:600;letter-spacing:.06em;text-transform:uppercase">⚡
+                Instant Demo Access</span>
+              <span
+                style="font-family:'JetBrains Mono',monospace;font-size:.65rem;color:rgba(232,244,224,.2)">DEMO_MODE</span>
+            </div>
+            <div style="display:flex;gap:10px">
+              <button type="button" class="demo-btn"
+                onclick="fillCredentials('{{ demo_farmer_username|escapejs }}','Password123!','farmer')"
+                style="position:relative">
+                <div class="cred-tooltip">Auto-fill farmer credentials</div>
+                <div style="font-weight:800;color:#8FCB62;font-size:.8rem;display:flex;align-items:center;gap:5px">🌱 {{ demo_farmer_username }}</div>
+                <div style="font-size:.65rem;color:rgba(232,244,224,.35);margin-top:2px">{{ demo_farmer_label }}</div>
+              </button>
+              <button type="button" class="demo-btn demo-btn-admin"
+                onclick="fillCredentials('admin','Password123!','admin')" style="position:relative">
+                <div class="cred-tooltip" style="border-color:rgba(245,184,0,.2);color:#F5B800">Auto-fill admin
+                  credentials</div>
+                <div style="font-weight:800;color:#F5B800;font-size:.8rem;display:flex;align-items:center;gap:5px">🛡️
+                  admin</div>
+                <div style="font-size:.65rem;color:rgba(232,244,224,.35);margin-top:2px">DADO Extension Admin</div>
+              </button>
+            </div>
           </div>
-          <div style="display:flex;gap:10px">
-            <button type="button" class="demo-btn" onclick="fillCredentials('naffe','Password123!','farmer')" style="position:relative">
-              <div class="cred-tooltip">Auto-fill farmer credentials</div>
-              <div style="font-weight:800;color:#8FCB62;font-size:.8rem;display:flex;align-items:center;gap:5px">🌱 naffe</div>
-              <div style="font-size:.65rem;color:rgba(232,244,224,.35);margin-top:2px">Brian Nankhuni · Farmer</div>
-            </button>
-            <button type="button" class="demo-btn demo-btn-admin" onclick="fillCredentials('admin','Password123!','admin')" style="position:relative">
-              <div class="cred-tooltip" style="border-color:rgba(245,184,0,.2);color:#F5B800">Auto-fill admin credentials</div>
-              <div style="font-weight:800;color:#F5B800;font-size:.8rem;display:flex;align-items:center;gap:5px">🛡️ admin</div>
-              <div style="font-size:.65rem;color:rgba(232,244,224,.35);margin-top:2px">Dr. P. Chikoti · DADO</div>
-            </button>
+          {% else %}
+          <div class="demo-bar" style="text-align:center">
+            <span style="font-size:.76rem;color:rgba(232,244,224,.45)">New farmer or cooperative?</span>
+            <a href="{% url 'accounts:register' %}"
+              style="font-size:.76rem;font-weight:700;color:#8FCB62;margin-left:6px;text-decoration:none">Create your
+              farm account →</a>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Terminal log -->
+        <div class="terminal-log sr in d3" id="terminal-log">
+          <div class="t-line" id="t0">&gt; FarmPulse OS v3.1.4 — authentication gateway online</div>
+          <div class="t-line" id="t1" style="animation-delay:.4s">&gt; Sentinel-2 live feed: active · NDVI cache: 15
+            farms</div>
+          <div class="t-line" id="t2" style="animation-delay:.8s">&gt; Mlimi AI engine: ready · 94.3% accuracy baseline
           </div>
         </div>
-      </div>
 
-      <!-- Terminal log -->
-      <div class="terminal-log sr in d3" id="terminal-log">
-        <div class="t-line" id="t0">&gt; FarmPulse OS v3.1.4 — authentication gateway online</div>
-        <div class="t-line" id="t1" style="animation-delay:.4s">&gt; Sentinel-2 live feed: active · NDVI cache: 15 farms</div>
-        <div class="t-line" id="t2" style="animation-delay:.8s">&gt; Mlimi AI engine: ready · 94.3% accuracy baseline</div>
-      </div>
-
-      <!-- Bottom note -->
-      <div class="text-center sr in d4" style="margin-top:16px">
-        <div style="font-size:.62rem;color:rgba(232,244,224,.2);letter-spacing:.08em;text-transform:uppercase">
-          🇲🇼 Malawi Vision 2063 · Mzuzu University · ICT Exhibition 2026 Champion
+        <!-- Bottom note -->
+        <div class="text-center sr in d4" style="margin-top:16px">
+          <div style="font-size:.62rem;color:rgba(232,244,224,.2);letter-spacing:.08em;text-transform:uppercase">
+            🇲🇼 Malawi Vision 2063 · Mzuzu University · ICT Exhibition 2026 Champion
+          </div>
         </div>
       </div>
     </div>
+
   </div>
 
-</div>
+  <script>
+    lucide && lucide.createIcons();
 
-<script>
-  lucide && lucide.createIcons();
+    // ── CUSTOM CURSOR ──
+    const cur = document.getElementById('cur');
+    const curDot = document.getElementById('cur-dot');
+    let mx = 0, my = 0, cx = 0, cy = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; curDot.style.left = mx + 'px'; curDot.style.top = my + 'px'; });
+    (function animCur() {
+      cx += (mx - cx) * .18; cy += (my - cy) * .18;
+      cur.style.left = cx + 'px'; cur.style.top = cy + 'px';
+      requestAnimationFrame(animCur);
+    })();
 
-  // ── CUSTOM CURSOR ──
-  const cur = document.getElementById('cur');
-  const curDot = document.getElementById('cur-dot');
-  let mx=0,my=0,cx=0,cy=0;
-  document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; curDot.style.left=mx+'px'; curDot.style.top=my+'px'; });
-  (function animCur(){
-    cx+=(mx-cx)*.18; cy+=(my-cy)*.18;
-    cur.style.left=cx+'px'; cur.style.top=cy+'px';
-    requestAnimationFrame(animCur);
-  })();
+    // ── ROLE SWITCHING ──
+    let currentRole = 'farmer';
+    function selectRole(role) {
+      currentRole = role;
+      const tf = document.getElementById('tab-farmer');
+      const ta = document.getElementById('tab-admin');
+      const card = document.getElementById('auth-card');
+      const heading = document.getElementById('role-heading');
+      const sub = document.getElementById('role-subheading');
+      const submitBtn = document.getElementById('submit-btn');
+      const submitLabel = document.getElementById('submit-label');
 
-  // ── ROLE SWITCHING ──
-  let currentRole = 'farmer';
-  function selectRole(role) {
-    currentRole = role;
-    const tf = document.getElementById('tab-farmer');
-    const ta = document.getElementById('tab-admin');
-    const card = document.getElementById('auth-card');
-    const heading = document.getElementById('role-heading');
-    const sub = document.getElementById('role-subheading');
-    const submitBtn = document.getElementById('submit-btn');
-    const submitLabel = document.getElementById('submit-label');
-
-    if(role === 'farmer') {
-      tf.className = 'role-tab active-farmer';
-      ta.className = 'role-tab inactive';
-      card.className = 'auth-card glow-farmer';
-      heading.textContent = 'Smallholder Farmer Sign In';
-      sub.textContent = 'Access your farm telemetry, crop plans, satellite health maps, and Mlimi AI.';
-      submitBtn.className = 'submit-btn submit-btn-farmer';
-      submitLabel.textContent = 'Sign In to Farmer Dashboard';
-      submitBtn.style.boxShadow = '0 8px 32px rgba(143,203,98,.3)';
-    } else {
-      tf.className = 'role-tab inactive';
-      ta.className = 'role-tab active-admin';
-      card.className = 'auth-card glow-admin';
-      card.style.borderColor = 'rgba(245,184,0,.2)';
-      heading.textContent = 'DADO & Extension Administrator';
-      sub.textContent = 'Access district registries, hazard threat radars, and SMS broadcast tools.';
-      submitBtn.className = 'submit-btn submit-btn-admin';
-      submitLabel.textContent = 'Sign In to DADO Portal';
-      submitBtn.style.boxShadow = '0 8px 32px rgba(245,184,0,.3)';
-    }
-    // pulse card
-    card.style.transform = 'scale(.99)';
-    setTimeout(()=>card.style.transform='',200);
-  }
-
-  function fillCredentials(u, p, role) {
-    document.getElementById('id_username').value = u;
-    document.getElementById('id_password').value = p;
-    selectRole(role);
-    // Flash the inputs
-    ['id_username','id_password'].forEach(id => {
-      const el = document.getElementById(id);
-      el.style.borderColor = role==='farmer' ? 'rgba(143,203,98,.7)' : 'rgba(245,184,0,.7)';
-      setTimeout(()=>el.style.borderColor='',600);
-    });
-  }
-
-  // Auto-prefill from URL
-  const params = new URLSearchParams(window.location.search);
-  if(params.get('role')==='admin') {
-    selectRole('admin');
-    fillCredentials('admin','Password123!','admin');
-  } else {
-    selectRole('farmer');
-    if(!document.getElementById('id_username').value) {
-      fillCredentials('naffe','Password123!','farmer');
-    }
-  }
-
-  // ── PASSWORD TOGGLE ──
-  function togglePw() {
-    const inp = document.getElementById('id_password');
-    const icon = document.getElementById('eye-icon');
-    if(inp.type==='password') {
-      inp.type='text';
-      icon.innerHTML='<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
-    } else {
-      inp.type='password';
-      icon.innerHTML='<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
-    }
-  }
-
-  // ── RIPPLE EFFECT ──
-  function ripple(e, btn) {
-    const r = document.createElement('span');
-    r.className = 'btn-ripple';
-    const rect = btn.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height) * 2;
-    r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
-    btn.appendChild(r);
-    setTimeout(()=>r.remove(), 700);
-  }
-
-  // ── FIELD CANVAS (swaying crop field) ──
-  (function() {
-    const cv = document.getElementById('field-canvas');
-    if(!cv) return;
-    const ctx = cv.getContext('2d');
-    function resize() { cv.width=cv.offsetWidth; cv.height=cv.offsetHeight; }
-    resize(); window.addEventListener('resize', resize);
-
-    const stalks = [];
-    for(let i=0;i<80;i++) {
-      stalks.push({
-        x: Math.random()*1.1-.05,
-        h: 0.1+Math.random()*0.25,
-        w: 2+Math.random()*3,
-        phase: Math.random()*Math.PI*2,
-        speed: 0.4+Math.random()*0.6,
-        color: `hsl(${100+Math.random()*40},${50+Math.random()*30}%,${35+Math.random()*25}%)`
-      });
-    }
-
-    let t=0;
-    function draw() {
-      t+=0.015;
-      ctx.clearRect(0,0,cv.width,cv.height);
-      // Sky gradient
-      const sky = ctx.createLinearGradient(0,0,0,cv.height);
-      sky.addColorStop(0,'rgba(1,8,3,.95)');
-      sky.addColorStop(1,'rgba(3,14,5,.6)');
-      ctx.fillStyle=sky; ctx.fillRect(0,0,cv.width,cv.height);
-      // Moon glow
-      const mx=cv.width*.7, my=cv.height*.2;
-      const mg=ctx.createRadialGradient(mx,my,0,mx,my,120);
-      mg.addColorStop(0,'rgba(143,203,98,.12)');
-      mg.addColorStop(1,'transparent');
-      ctx.fillStyle=mg; ctx.fillRect(0,0,cv.width,cv.height);
-      // Ground
-      ctx.fillStyle='rgba(5,20,8,.8)';
-      ctx.fillRect(0, cv.height*.75, cv.width, cv.height*.25);
-      // Stars
-      for(let i=0;i<40;i++) {
-        const sx=((i*137.5)%1)*cv.width;
-        const sy=((i*97.3)%1)*cv.height*.7;
-        const br=.3+.7*Math.sin(t*2+i);
-        ctx.beginPath(); ctx.arc(sx,sy,1,0,Math.PI*2);
-        ctx.fillStyle=`rgba(232,244,224,${br*.5})`; ctx.fill();
+      if (role === 'farmer') {
+        tf.className = 'role-tab active-farmer';
+        ta.className = 'role-tab inactive';
+        card.className = 'auth-card glow-farmer';
+        heading.textContent = 'Smallholder Farmer Sign In';
+        sub.textContent = 'Access your farm telemetry, crop plans, satellite health maps, and Mlimi AI.';
+        submitBtn.className = 'submit-btn submit-btn-farmer';
+        submitLabel.textContent = 'Sign In to Farmer Dashboard';
+        submitBtn.style.boxShadow = '0 8px 32px rgba(143,203,98,.3)';
+      } else {
+        tf.className = 'role-tab inactive';
+        ta.className = 'role-tab active-admin';
+        card.className = 'auth-card glow-admin';
+        card.style.borderColor = 'rgba(245,184,0,.2)';
+        heading.textContent = 'DADO & Extension Administrator';
+        sub.textContent = 'Access district registries, hazard threat radars, and SMS broadcast tools.';
+        submitBtn.className = 'submit-btn submit-btn-admin';
+        submitLabel.textContent = 'Sign In to DADO Portal';
+        submitBtn.style.boxShadow = '0 8px 32px rgba(245,184,0,.3)';
       }
-      // Stalks
-      stalks.forEach(s => {
-        const x=s.x*cv.width;
-        const baseY=cv.height*.75;
-        const h=s.h*cv.height;
-        const sway=Math.sin(t*s.speed+s.phase)*14;
-        ctx.beginPath();
-        ctx.moveTo(x, baseY);
-        ctx.quadraticCurveTo(x+sway*.5, baseY-h*.5, x+sway, baseY-h);
-        ctx.strokeStyle=s.color; ctx.lineWidth=s.w;
-        ctx.lineCap='round'; ctx.stroke();
-        // Ear of corn
-        ctx.beginPath(); ctx.arc(x+sway, baseY-h, s.w*1.8, 0, Math.PI*2);
-        ctx.fillStyle=s.color; ctx.fill();
-      });
-      requestAnimationFrame(draw);
+      // pulse card
+      card.style.transform = 'scale(.99)';
+      setTimeout(() => card.style.transform = '', 200);
     }
-    draw();
-  })();
 
-  // ── AUTH PARTICLES ──
-  (function() {
-    const cv = document.getElementById('auth-particles');
-    if(!cv) return;
-    const ctx = cv.getContext('2d');
-    function resize(){ cv.width=cv.offsetWidth; cv.height=cv.offsetHeight; }
-    resize(); new ResizeObserver(resize).observe(cv.parentElement);
-    const particles=[];
-    for(let i=0;i<50;i++) particles.push({
-      x:Math.random(), y:Math.random(),
-      r:.5+Math.random()*1.5, vx:(Math.random()-.5)*.0003,
-      vy:-.0001-.0002*Math.random(),
-      o:Math.random()*.3
+    function fillCredentials(u, p, role) {
+      document.getElementById('id_username').value = u;
+      document.getElementById('id_password').value = p;
+      selectRole(role);
+      // Flash the inputs
+      ['id_username', 'id_password'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.borderColor = role === 'farmer' ? 'rgba(143,203,98,.7)' : 'rgba(245,184,0,.7)';
+        setTimeout(() => el.style.borderColor = '', 600);
+      });
+    }
+
+    // Auto-select role tab from URL (only auto-fill credentials in DEMO_MODE)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('role') === 'admin') {
+      selectRole('admin');
+      {% if demo_mode %} fillCredentials('admin', 'Password123!', 'admin'); {% endif %}
+    } else {
+      selectRole('farmer');
+      {% if demo_mode %}
+      if (!document.getElementById('id_username').value) {
+        fillCredentials('{{ demo_farmer_username|escapejs }}', 'Password123!', 'farmer');
+      }
+      {% endif %}
+    }
+
+    // ── PASSWORD TOGGLE ──
+    function togglePw() {
+      const inp = document.getElementById('id_password');
+      const icon = document.getElementById('eye-icon');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+      } else {
+        inp.type = 'password';
+        icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+      }
+    }
+
+    // ── RIPPLE EFFECT ──
+    function ripple(e, btn) {
+      const r = document.createElement('span');
+      r.className = 'btn-ripple';
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 2;
+      r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size / 2}px;top:${e.clientY - rect.top - size / 2}px`;
+      btn.appendChild(r);
+      setTimeout(() => r.remove(), 700);
+    }
+
+    // ── FIELD CANVAS (swaying crop field) ──
+    (function () {
+      const cv = document.getElementById('field-canvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      function resize() { cv.width = cv.offsetWidth; cv.height = cv.offsetHeight; }
+      resize(); window.addEventListener('resize', resize);
+
+      const stalks = [];
+      for (let i = 0; i < 80; i++) {
+        stalks.push({
+          x: Math.random() * 1.1 - .05,
+          h: 0.1 + Math.random() * 0.25,
+          w: 2 + Math.random() * 3,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.4 + Math.random() * 0.6,
+          color: `hsl(${100 + Math.random() * 40},${50 + Math.random() * 30}%,${35 + Math.random() * 25}%)`
+        });
+      }
+
+      let t = 0;
+      function draw() {
+        t += 0.015;
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, cv.height);
+        sky.addColorStop(0, 'rgba(1,8,3,.95)');
+        sky.addColorStop(1, 'rgba(3,14,5,.6)');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, cv.width, cv.height);
+        // Moon glow
+        const mx = cv.width * .7, my = cv.height * .2;
+        const mg = ctx.createRadialGradient(mx, my, 0, mx, my, 120);
+        mg.addColorStop(0, 'rgba(143,203,98,.12)');
+        mg.addColorStop(1, 'transparent');
+        ctx.fillStyle = mg; ctx.fillRect(0, 0, cv.width, cv.height);
+        // Ground
+        ctx.fillStyle = 'rgba(5,20,8,.8)';
+        ctx.fillRect(0, cv.height * .75, cv.width, cv.height * .25);
+        // Stars
+        for (let i = 0; i < 40; i++) {
+          const sx = ((i * 137.5) % 1) * cv.width;
+          const sy = ((i * 97.3) % 1) * cv.height * .7;
+          const br = .3 + .7 * Math.sin(t * 2 + i);
+          ctx.beginPath(); ctx.arc(sx, sy, 1, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(232,244,224,${br * .5})`; ctx.fill();
+        }
+        // Stalks
+        stalks.forEach(s => {
+          const x = s.x * cv.width;
+          const baseY = cv.height * .75;
+          const h = s.h * cv.height;
+          const sway = Math.sin(t * s.speed + s.phase) * 14;
+          ctx.beginPath();
+          ctx.moveTo(x, baseY);
+          ctx.quadraticCurveTo(x + sway * .5, baseY - h * .5, x + sway, baseY - h);
+          ctx.strokeStyle = s.color; ctx.lineWidth = s.w;
+          ctx.lineCap = 'round'; ctx.stroke();
+          // Ear of corn
+          ctx.beginPath(); ctx.arc(x + sway, baseY - h, s.w * 1.8, 0, Math.PI * 2);
+          ctx.fillStyle = s.color; ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // ── AUTH PARTICLES ──
+    (function () {
+      const cv = document.getElementById('auth-particles');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      function resize() { cv.width = cv.offsetWidth; cv.height = cv.offsetHeight; }
+      resize(); new ResizeObserver(resize).observe(cv.parentElement);
+      const particles = [];
+      for (let i = 0; i < 50; i++) particles.push({
+        x: Math.random(), y: Math.random(),
+        r: .5 + Math.random() * 1.5, vx: (Math.random() - .5) * .0003,
+        vy: -.0001 - .0002 * Math.random(),
+        o: Math.random() * .3
+      });
+      function draw() {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.y < -.01) p.y = 1.01;
+          if (p.x < 0) p.x = 1; if (p.x > 1) p.x = 0;
+          ctx.beginPath(); ctx.arc(p.x * cv.width, p.y * cv.height, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(143,203,98,${p.o})`; ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // ── TERMINAL LOG AUTO-UPDATE ──
+    const termLines = [
+      '> DCCMS feed: 186mm forecast · La Niña signal detected',
+      '> Mlimi AI: Kasungu drought advisory sent to 3 farms',
+      '> Market: Soya MK 1,340/kg · arbitrage window open',
+      '> Sentinel-2 B4/B8: Mzuzu NDVI 0.72 · Status HEALTHY',
+      '> USSD *384#: 2 farmer sessions completed this hour',
+      '> Insurance module: index trigger check — no events',
+      '> Season Journey: Brian at Stage 4 Tasseling · Day 78',
+      '> Climate model: planting window optimal Nov 15–25',
+    ];
+    let termIdx = 3;
+    const termEl = document.getElementById('terminal-log');
+    setInterval(() => {
+      if (!termEl) return;
+      const d = document.createElement('div');
+      d.className = 't-line';
+      d.textContent = termLines[termIdx % termLines.length];
+      d.style.color = termIdx % 2 === 0 ? 'rgba(143,203,98,.4)' : 'rgba(56,189,248,.35)';
+      termEl.appendChild(d);
+      // Keep only last 3
+      while (termEl.children.length > 3) termEl.removeChild(termEl.firstChild);
+      termIdx++;
+    }, 3200);
+
+    // ── SCROLL REVEAL (on load, all visible here) ──
+    document.querySelectorAll('.sr').forEach(el => {
+      setTimeout(() => el.classList.add('in'), 50);
     });
-    function draw(){
-      ctx.clearRect(0,0,cv.width,cv.height);
-      particles.forEach(p=>{
-        p.x+=p.vx; p.y+=p.vy;
-        if(p.y<-.01) p.y=1.01;
-        if(p.x<0) p.x=1; if(p.x>1) p.x=0;
-        ctx.beginPath(); ctx.arc(p.x*cv.width, p.y*cv.height, p.r, 0, Math.PI*2);
-        ctx.fillStyle=`rgba(143,203,98,${p.o})`; ctx.fill();
-      });
-      requestAnimationFrame(draw);
-    }
-    draw();
-  })();
-
-  // ── TERMINAL LOG AUTO-UPDATE ──
-  const termLines = [
-    '> DCCMS feed: 186mm forecast · La Niña signal detected',
-    '> Mlimi AI: Kasungu drought advisory sent to 3 farms',
-    '> Market: Soya MK 1,340/kg · arbitrage window open',
-    '> Sentinel-2 B4/B8: Mzuzu NDVI 0.72 · Status HEALTHY',
-    '> USSD *384#: 2 farmer sessions completed this hour',
-    '> Insurance module: index trigger check — no events',
-    '> Season Journey: Brian at Stage 4 Tasseling · Day 78',
-    '> Climate model: planting window optimal Nov 15–25',
-  ];
-  let termIdx = 3;
-  const termEl = document.getElementById('terminal-log');
-  setInterval(()=>{
-    if(!termEl) return;
-    const d = document.createElement('div');
-    d.className = 't-line';
-    d.textContent = termLines[termIdx % termLines.length];
-    d.style.color = termIdx%2===0 ? 'rgba(143,203,98,.4)' : 'rgba(56,189,248,.35)';
-    termEl.appendChild(d);
-    // Keep only last 3
-    while(termEl.children.length > 3) termEl.removeChild(termEl.firstChild);
-    termIdx++;
-  }, 3200);
-
-  // ── SCROLL REVEAL (on load, all visible here) ──
-  document.querySelectorAll('.sr').forEach(el => {
-    setTimeout(()=>el.classList.add('in'), 50);
-  });
-</script>
+  </script>
 </body>
+
 </html>

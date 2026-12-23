@@ -1,13 +1,15 @@
 import csv
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from core.security import csv_safe, is_rate_limited, record_rate_hit
 from farms.models import Crop, Farm
+from farms.services import get_active_farm
 from .engine import calculate_plan_allocations, get_crop_benchmarks, simulate_game_shocks
 from .models import Plan, PlanItem, PlanAssumption, InputCostBenchmark, SeasonalInputCost
 from .suitability import (
@@ -31,7 +33,7 @@ def planner_input(request):
     - Risk-Conscious Strategy
     """
     farms = Farm.objects.filter(owner=request.user)
-    farm = farms.first()
+    farm = get_active_farm(request, prefetch_crops=True)
 
     if not farm:
         messages.warning(request, "Please register your farm details before creating a crop plan.")
@@ -263,7 +265,7 @@ def save_plan(request):
     """
     Saves a generated strategy option or custom field allocation to the database (Plan, PlanItem, PlanAssumption).
     """
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
     if not farm:
         return redirect('farms:farm_edit')
 
@@ -450,7 +452,7 @@ def scenario_simulator(request):
     Tactile shock dials (Drought, Heat Wave, Price Crash, Fertilizer Spike),
     interactive health bar, profit coin meter, food security gauge, and season performance grade.
     """
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
     if not farm:
         messages.warning(request, "Please register your farm before running scenario simulations.")
         return redirect('farms:farm_edit')
@@ -528,7 +530,7 @@ def simulate_scenario_api(request):
     """
     JSON API for live scenario calculation when adjusting game sliders or challenge buttons.
     """
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
     if not farm:
         return JsonResponse({'error': 'No farm registered'}, status=400)
 
@@ -775,10 +777,10 @@ def plan_export_csv(request, pk):
     response['Content-Disposition'] = f'attachment; filename="farmpulse_plan_{plan.pk}.csv"'
 
     writer = csv.writer(response)
-    writer.writerow(['FarmPulse Malawi â€” Strategic Crop Plan Export'])
-    writer.writerow(['Plan Name', plan.name])
-    writer.writerow(['Farm', plan.farm.name])
-    writer.writerow(['Strategy', plan.get_strategy_type_display()])
+    writer.writerow(['FarmPulse Malawi — Strategic Crop Plan Export'])
+    writer.writerow(['Plan Name', csv_safe(plan.name)])
+    writer.writerow(['Farm', csv_safe(plan.farm.name)])
+    writer.writerow(['Strategy', csv_safe(plan.get_strategy_type_display())])
     writer.writerow(['Total Land (ha)', plan.total_land_ha])
     writer.writerow(['Total Cost (MWK)', plan.total_expected_cost_mwk])
     writer.writerow(['Total Revenue (MWK)', plan.total_expected_revenue_mwk])
@@ -791,7 +793,7 @@ def plan_export_csv(request, pk):
     ])
     for item in plan.items.select_related('crop').all():
         writer.writerow([
-            item.crop.name,
+            csv_safe(item.crop.name),
             item.area_ha,
             item.expected_yield_kg_per_ha,
             item.expected_yield_kg_total,
@@ -805,7 +807,7 @@ def plan_export_csv(request, pk):
     writer.writerow([])
     writer.writerow(['Category', 'Parameter', 'Value', 'Source'])
     for a in plan.assumptions.all():
-        writer.writerow([a.get_category_display(), a.parameter_name, a.value_used, a.source_note])
+        writer.writerow([csv_safe(a.get_category_display()), csv_safe(a.parameter_name), csv_safe(a.value_used), csv_safe(a.source_note)])
 
     return response
 
@@ -841,10 +843,15 @@ def save_input_costs(request):
     except (json.JSONDecodeError, ValueError):
         return JsonResponse({'ok': False, 'error': 'Invalid JSON'}, status=400)
 
-    crop_slug = data.get('crop_slug', '').strip()
-    season_year = int(data.get('season_year', 2025))
+    crop_slug = str(data.get('crop_slug', '')).strip()[:80]
+    try:
+        season_year = int(data.get('season_year', 2025))
+    except (TypeError, ValueError):
+        return JsonResponse({'ok': False, 'error': 'Invalid season_year'}, status=400)
+    if not (2000 <= season_year <= 2100):
+        return JsonResponse({'ok': False, 'error': 'Invalid season_year range'}, status=400)
 
-    farm = Farm.objects.filter(owner=request.user).first()
+    farm = get_active_farm(request)
     if not farm:
         return JsonResponse({'ok': False, 'error': 'No farm registered'}, status=403)
 
@@ -858,8 +865,11 @@ def save_input_costs(request):
         if val is None or str(val).strip() == '':
             return None
         try:
-            return Decimal(str(val))
-        except Exception:
+            d = Decimal(str(val))
+            if d < 0 or d > Decimal('100000000'):
+                return None
+            return d
+        except (InvalidOperation, ValueError):
             return None
 
     obj, _ = SeasonalInputCost.objects.update_or_create(
@@ -887,12 +897,21 @@ def save_input_costs(request):
 def sync_input_prices(request):
     """
     AJAX / Web endpoint: Synchronizes InputCostBenchmark records with
-    live WFP/HDX market price surveillance.
-    Returns refreshed benchmark data for live JS ledger re-rendering.
+    live WFP/HDX market price surveillance (rate-limited to avoid upstream DoS).
     """
     from .sync_service import execute_hdx_price_sync
 
-    result = execute_hdx_price_sync(season_year=CURRENT_SEASON, dry_run=False)
+    if is_rate_limited('sync_hdx', 'global', max_attempts=1, window_seconds=60):
+        result = {
+            'ok': True,
+            'status': 'cached',
+            'updated': 0,
+            'source': 'Recent Sync (Cached)',
+            'message': 'Prices were recently synced. Showing latest benchmarks.',
+        }
+    else:
+        record_rate_hit('sync_hdx', 'global', window_seconds=60)
+        result = execute_hdx_price_sync(season_year=CURRENT_SEASON, dry_run=False)
 
     # Fetch refreshed benchmarks
     benchmarks_qs = InputCostBenchmark.objects.filter(season_year=CURRENT_SEASON).select_related('crop')

@@ -1,11 +1,27 @@
+from django.conf import settings
 from django.contrib import admin
-from django.urls import path, include
-from django.http import HttpResponse
-from core import views as core_views
+from django.db import connection
+from django.http import HttpResponse, JsonResponse
+from django.urls import include, path
+from django.views.generic import RedirectView
 from core import auth_views
+from core import views as core_views
+
 
 def sw_js(request):
     return HttpResponse('', content_type='application/javascript')
+
+
+def health_check(request):
+    """Lightweight liveness/readiness endpoint for cloud load balancers."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        return JsonResponse({'status': 'ok'})
+    except Exception:
+        return JsonResponse({'status': 'error'}, status=503)
+
 
 account_patterns = ([
     path('login/', auth_views.user_login, name='login'),
@@ -15,7 +31,9 @@ account_patterns = ([
 ], 'accounts')
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
+    path('favicon.ico', RedirectView.as_view(url='/static/images/favicon.ico', permanent=False)),
+    path('health/', health_check, name='health_check'),
     path('sw.js', sw_js, name='sw_js'),
     path('', core_views.home, name='home'),
     path('dev/design-preview/', core_views.design_preview, name='design_preview'),

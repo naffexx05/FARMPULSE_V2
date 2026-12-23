@@ -1,4 +1,5 @@
 from decimal import Decimal
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -72,11 +73,15 @@ class ClimateRecord(models.Model):
     record_type = models.CharField(max_length=20, choices=RECORD_TYPES, default='historical')
 
     year = models.PositiveIntegerField()
-    month = models.PositiveSmallIntegerField(help_text="Month number (1-12)")
+    month = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
+        help_text="Month number (1-12)",
+    )
 
     # Rainfall parameters
     rainfall_mm = models.DecimalField(
         max_digits=7, decimal_places=1, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0.0'))],
         help_text="Total monthly precipitation in millimetres."
     )
     rainfall_days = models.PositiveSmallIntegerField(
@@ -118,6 +123,9 @@ class ClimateRecord(models.Model):
     class Meta:
         ordering = ['-year', 'month']
         unique_together = ('district', 'year', 'month', 'record_type')
+        indexes = [
+            models.Index(fields=['district', 'record_type', '-year', 'month'], name='clim_dist_type_ym_idx'),
+        ]
 
     def __str__(self):
         return f"{self.district.name} — {self.year}-{self.month:02d} ({self.get_record_type_display()})"
@@ -196,8 +204,15 @@ class WeatherForecast(models.Model):
     target_date = models.DateField(db_index=True)
     issued_at = models.DateTimeField(auto_now=True)
 
-    expected_rain_mm = models.DecimalField(max_digits=6, decimal_places=1, default=Decimal('0.0'))
-    rain_probability_pct = models.PositiveSmallIntegerField(default=0, help_text="Probability of precipitation 0–100%")
+    expected_rain_mm = models.DecimalField(
+        max_digits=6, decimal_places=1, default=Decimal('0.0'),
+        validators=[MinValueValidator(Decimal('0.0'))],
+    )
+    rain_probability_pct = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MaxValueValidator(100)],
+        help_text="Probability of precipitation 0–100%",
+    )
     temp_max_c = models.DecimalField(max_digits=4, decimal_places=1)
     temp_min_c = models.DecimalField(max_digits=4, decimal_places=1)
     condition_code = models.CharField(max_length=40, choices=CONDITION_CHOICES, default='partly_cloudy')

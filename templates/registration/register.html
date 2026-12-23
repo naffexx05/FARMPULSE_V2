@@ -5,6 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Register Enterprise Account · FarmPulse Malawi</title>
+  <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
@@ -16,10 +19,10 @@
   <div class="w-full max-w-lg space-y-6">
 
     <!-- Brand Header -->
-    <div class="text-center space-y-1">
-      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-leaf/20 text-leaf border border-leaf/30 shadow-lg shadow-leaf/10 mb-2">
-        <i data-lucide="sprout" class="w-6 h-6"></i>
-      </div>
+    <div class="text-center space-y-2">
+      <a href="/" class="inline-flex justify-center">
+        <img src="{% static 'images/farmpulse-logo-dark.png' %}" alt="FarmPulse Malawi" class="h-12 w-auto object-contain mx-auto">
+      </a>
       <h1 class="text-2xl font-bold tracking-tight text-cream">Create FarmPulse Account</h1>
       <p class="text-xs text-muted">
         Sign up to start planning crops, tracking historical yields, and running climate scenarios.

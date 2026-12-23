@@ -3,13 +3,136 @@ from decimal import Decimal
 from typing import Dict, Any, List, Optional
 
 from farms.models import Crop, Farm, Planting
-from market.models import CropPrice, InputCost
+from market.models import CropPrice, DailyMarketPrice, InputCost
+from climate.models import District, WeatherForecast, WeatherStation
+from climate.services import analyze_10yr_and_predict
+from .models import InputCostBenchmark, SeasonalInputCost
 from .suitability import (
     resolve_district_slug,
     get_district_profile,
     get_crop_suitability,
     calculate_regional_fit_score,
 )
+
+INPUT_FIELD_MAP = [
+    ('seed', 'seed_cost_mwk_per_ha'),
+    ('basal_fert', 'basal_fert_cost_mwk_per_ha'),
+    ('top_dress', 'top_dress_cost_mwk_per_ha'),
+    ('labour', 'labour_cost_mwk_per_ha'),
+    ('herbicide', 'herbicide_cost_mwk_per_ha'),
+    ('transport', 'transport_cost_mwk_per_ha'),
+]
+
+DROUGHT_ELASTICITY = {'low': 1.35, 'medium': 0.90, 'high': 0.45}
+
+
+def _get_climate_outlook_for_district(district_slug: str):
+    """Fetch 10-year station climate outlook safely for a district slug."""
+    try:
+        dist_obj = District.objects.filter(slug__iexact=district_slug).first() or District.objects.filter(name__icontains=district_slug).first()
+        if not dist_obj:
+            return None
+        station = WeatherStation.objects.filter(district=dist_obj, is_active=True).first()
+        forecasts = list(WeatherForecast.objects.filter(station=station).order_by('target_date')[:14]) if station else []
+        outlook = analyze_10yr_and_predict(dist_obj, station, forecasts)
+        return outlook if outlook and outlook.get('has_data') else None
+    except Exception:
+        return None
+
+
+def _resolve_unified_cost_per_ha(crop: Crop, farm: Farm = None, fallback: Decimal = Decimal('350000.0')):
+    """
+    Unified Cost Chain:
+    1. SeasonalInputCost (farmer overrides, filling missing slots from InputCostBenchmark)
+    2. InputCostBenchmark (latest season year)
+    3. InputCost (survey sum)
+    4. Static fallback
+    """
+    latest_bm = list(InputCostBenchmark.objects.filter(crop=crop).order_by('-season_year'))
+    bm_year = latest_bm[0].season_year if latest_bm else None
+    bm_by_cat = {}
+    if bm_year is not None:
+        for row in latest_bm:
+            if row.season_year == bm_year and row.input_category not in bm_by_cat:
+                bm_by_cat[row.input_category] = row.benchmark_price_mwk_per_ha
+
+    if farm:
+        override = SeasonalInputCost.objects.filter(farm=farm, crop=crop).order_by('-season_year').first()
+        if override:
+            total = Decimal('0.00')
+            overridden_slots = 0
+            for cat_key, field_name in INPUT_FIELD_MAP:
+                val = getattr(override, field_name, None)
+                if val is not None:
+                    total += val
+                    overridden_slots += 1
+                elif cat_key in bm_by_cat:
+                    total += bm_by_cat[cat_key]
+            if overridden_slots > 0 and total > 0:
+                return total, f"Farmer Seasonal Ledger ({override.season_year}, {overridden_slots} custom line item(s))"
+
+    if bm_by_cat:
+        bm_total = sum(bm_by_cat.values(), Decimal('0.00'))
+        if bm_total > 0:
+            return bm_total, f"Input Cost Benchmark ({bm_year}, ADMARC/WFP)"
+
+    db_inputs = list(InputCost.objects.filter(crop=crop))
+    if db_inputs:
+        total_db_cost = sum((i.cost_per_ha_mwk for i in db_inputs), Decimal('0.00'))
+        if total_db_cost > 0:
+            return total_db_cost, "Itemized Regional Input Survey (Seed, Fertilizer, Labour)"
+
+    return fallback, "AISAM / Agro-Dealer Baseline Benchmark"
+
+
+def _resolve_unified_price_per_kg(crop: Crop, district_slug: str, fallback: Decimal = Decimal('500.0')):
+    """
+    Unified Market Price Chain:
+    1. DailyMarketPrice from MarketHub in matching district (prefers farmgate -> wholesale -> retail)
+    2. Latest national DailyMarketPrice
+    3. CropPrice (prefers matching district, then national)
+    4. Static fallback
+    """
+    dist_obj = District.objects.filter(slug__iexact=district_slug).first() or District.objects.filter(name__icontains=district_slug).first()
+    if dist_obj:
+        dmp = (
+            DailyMarketPrice.objects.select_related('hub')
+            .filter(crop=crop, hub__district=dist_obj)
+            .order_by('-date')
+            .first()
+        )
+        if dmp:
+            for val, tier in (
+                (dmp.price_farmgate_mwk, 'Farmgate'),
+                (dmp.price_wholesale_mwk, 'Wholesale'),
+                (dmp.price_retail_mwk, 'Retail'),
+            ):
+                if val and val > 0:
+                    return val, f"Live Hub Price — {dmp.hub.name} {tier} ({dmp.date})"
+
+    dmp_nat = DailyMarketPrice.objects.select_related('hub').filter(crop=crop).order_by('-date').first()
+    if dmp_nat:
+        for val, tier in (
+            (dmp_nat.price_farmgate_mwk, 'Farmgate'),
+            (dmp_nat.price_wholesale_mwk, 'Wholesale'),
+            (dmp_nat.price_retail_mwk, 'Retail'),
+        ):
+            if val and val > 0:
+                return val, f"National Hub Price — {dmp_nat.hub.name} {tier} ({dmp_nat.date})"
+
+    latest_dist_cp = None
+    if dist_obj:
+        latest_dist_cp = CropPrice.objects.filter(
+            crop=crop, district=dist_obj, price_farmgate_mwk__isnull=False
+        ).order_by('-year', '-month').first()
+    latest_cp = latest_dist_cp or CropPrice.objects.filter(
+        crop=crop, price_farmgate_mwk__isnull=False
+    ).order_by('-year', '-month').first()
+    if latest_cp and latest_cp.price_farmgate_mwk:
+        scope = latest_cp.district.name if latest_cp.district_id else "National"
+        return latest_cp.price_farmgate_mwk, f"AMIS {scope} Farmgate ({latest_cp.year}-{latest_cp.month:02d})"
+
+    return fallback, "AMIS Malawi Market Benchmark"
 
 
 DEFAULT_BENCHMARKS = {
@@ -24,18 +147,25 @@ DEFAULT_BENCHMARKS = {
 }
 
 
-def get_crop_benchmarks(crop: Crop, farm: Farm = None, district_slug: Optional[str] = None) -> Dict[str, Any]:
+def get_crop_benchmarks(
+    crop: Crop,
+    farm: Farm = None,
+    district_slug: Optional[str] = None,
+    climate_outlook: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """
     Retrieves or derives authoritative baseline benchmarks for a crop:
-    - Yield per ha (uses farmer's past actuals if available, else standard agro-ecological baseline,
-      calibrated by the district's specific soil, temperature, and rainfall regime)
-    - Production cost per ha (from itemized InputCost records)
-    - Expected selling price per kg (from latest Farmgate CropPrice)
+    - Yield per ha (past actuals or baseline, adjusted by district AEZ, 10-year
+      station climate outlook + crop drought tolerance, and farm soil pH)
+    - Production cost per ha (SeasonalInputCost -> InputCostBenchmark -> InputCost)
+    - Expected selling price per kg (nearest hub DailyMarketPrice -> CropPrice)
     - Agro-Ecological suitability profile and recommended certified seed varieties.
     """
     slug = crop.slug
     resolved_district = resolve_district_slug(farm, district_slug)
     suitability = get_crop_suitability(slug, resolved_district)
+    if climate_outlook is None:
+        climate_outlook = _get_climate_outlook_for_district(resolved_district)
 
     defaults = DEFAULT_BENCHMARKS.get(slug, {
         'yield_ha': Decimal('1500.0'),
@@ -57,30 +187,46 @@ def get_crop_benchmarks(crop: Crop, farm: Farm = None, district_slug: Optional[s
                 yield_source = f"Farm History ({len(past_plantings)} observed harvest(s))"
 
     # Apply District Agro-Ecological Yield Multiplier
-    yield_multiplier = suitability.get('yield_multiplier', Decimal('1.00'))
-    yield_kg_ha = Decimal(str(round(float(base_yield) * float(yield_multiplier), 1)))
-    if yield_multiplier != Decimal('1.00'):
-        delta_pct = int(round((float(yield_multiplier) - 1.0) * 100))
+    yield_multiplier = float(suitability.get('yield_multiplier', Decimal('1.00')))
+    if suitability.get('yield_multiplier', Decimal('1.00')) != Decimal('1.00'):
+        delta_pct = int(round((yield_multiplier - 1.0) * 100))
         sign = "+" if delta_pct > 0 else ""
         yield_source += f" [{sign}{delta_pct}% {resolved_district.title()} AEZ Factor]"
 
-    # 2. Cost per Hectare (from InputCost model)
-    cost_source = "AISAM / Agro-Dealer Baseline Benchmark 2024"
-    cost_ha = defaults['cost_ha']
-    db_inputs = list(InputCost.objects.filter(crop=crop))
-    if db_inputs:
-        total_db_cost = sum(i.cost_per_ha_mwk for i in db_inputs)
-        if total_db_cost > 0:
-            cost_ha = total_db_cost
-            cost_source = "Itemized Regional Input Survey (Seed, Fertilizer, Labour)"
+    # Apply 10-year Station Climate Outlook × Crop Drought Tolerance
+    tol = getattr(crop, 'drought_tolerance', 'medium') or 'medium'
+    if climate_outlook and climate_outlook.get('has_data'):
+        ds_prob = climate_outlook.get('dry_spell_prob_pct', 0)
+        anom = climate_outlook.get('anomaly_pct', 0)
+        if ds_prob >= 35 or anom <= -8:
+            c_factor = {'low': 0.88, 'medium': 0.94, 'high': 0.99}.get(tol, 0.94)
+            yield_multiplier *= c_factor
+            yield_source += f" [{int(round((c_factor - 1) * 100))}% 10-yr Dry-Spell Risk ({tol} tolerance)]"
+        elif anom >= 8 and ds_prob < 35:
+            c_factor = {'low': 1.04, 'medium': 1.04, 'high': 1.02}.get(tol, 1.03)
+            yield_multiplier *= c_factor
+            yield_source += f" [+{int(round((c_factor - 1) * 100))}% 10-yr Wetting Outlook]"
 
-    # 3. Selling Price per kg (from CropPrice model)
-    price_source = "AMIS Malawi Market Benchmark 2024"
-    price_kg = defaults['price_kg']
-    latest_price = CropPrice.objects.filter(crop=crop, price_farmgate_mwk__isnull=False).order_by('-year', '-month').first()
-    if latest_price and latest_price.price_farmgate_mwk:
-        price_kg = latest_price.price_farmgate_mwk
-        price_source = f"AMIS Farmgate Surveillance ({latest_price.year}-{latest_price.month:02d})"
+    # Apply Farm Soil pH Calibration
+    if farm and getattr(farm, 'soil_ph', None) is not None:
+        ph = float(farm.soil_ph)
+        acid_hardy = slug in ('cassava', 'tobacco', 'sorghum')
+        severe_low, mild_low = (4.8, 5.2) if acid_hardy else (5.2, 5.6)
+        mild_high, severe_high = (7.5, 7.9)
+        if ph < severe_low or ph > severe_high:
+            yield_multiplier *= 0.90
+            yield_source += f" [-10% Soil pH {ph:.1f} stress]"
+        elif ph < mild_low or ph > mild_high:
+            yield_multiplier *= 0.96
+            yield_source += f" [-4% Soil pH {ph:.1f} drift]"
+
+    yield_kg_ha = Decimal(str(round(float(base_yield) * yield_multiplier, 1)))
+
+    # 2. Cost per Hectare (Unified Cost Chain)
+    cost_ha, cost_source = _resolve_unified_cost_per_ha(crop, farm, defaults['cost_ha'])
+
+    # 3. Selling Price per kg (Unified Market Price Chain)
+    price_kg, price_source = _resolve_unified_price_per_kg(crop, resolved_district, defaults['price_kg'])
 
     # 4. Break-Even Price per kg = Cost per ha / Yield per ha
     break_even_price = cost_ha / yield_kg_ha if yield_kg_ha > 0 else Decimal('0.00')
@@ -96,6 +242,7 @@ def get_crop_benchmarks(crop: Crop, farm: Farm = None, district_slug: Optional[s
         'break_even_price_mwk': round(break_even_price, 2),
         'district_slug': resolved_district,
         'regional_suitability': suitability,
+        'climate_outlook': climate_outlook,
     }
 
 
@@ -127,7 +274,8 @@ def calculate_plan_allocations(
         if not selected_crops:
             selected_crops = list(Crop.objects.all()[:2])
 
-    benchmarks = {c.slug: get_crop_benchmarks(c, farm, resolved_district) for c in selected_crops}
+    climate_outlook = _get_climate_outlook_for_district(resolved_district)
+    benchmarks = {c.slug: get_crop_benchmarks(c, farm, resolved_district, climate_outlook=climate_outlook) for c in selected_crops}
 
     # Identify primary staple (Maize or Cassava or first crop)
     staple_crop = next((c for c in selected_crops if c.slug in ['maize', 'cassava', 'sorghum']), selected_crops[0])
@@ -288,6 +436,15 @@ def calculate_plan_allocations(
         allocated_items = [{'slug': i['crop'].slug, 'name': i['crop'].name, 'area_ha': i['area_ha']} for i in plan_items]
         fit_assessment = calculate_regional_fit_score(allocated_items, resolved_district)
 
+        # 10-Year Station Climate Outlook assumption
+        if climate_outlook and climate_outlook.get('has_data'):
+            assumptions.append({
+                'category': 'climate',
+                'name': f"10-Yr Station Outlook ({climate_outlook['station_name']})",
+                'value': f"{climate_outlook['predicted_annual_mm']:.0f} mm ({climate_outlook['anomaly_pct']:+.1f}%), {climate_outlook['dry_spell_prob_pct']}% dry-spell risk",
+                'source': f"Station {climate_outlook['years_start']}–{climate_outlook['years_end']} archive ({climate_outlook['trend_label']})",
+            })
+
         # Budget Check
         budget_warning = None
         if seasonal_budget_mwk is not None and total_plan_cost > seasonal_budget_mwk:
@@ -322,6 +479,7 @@ def calculate_plan_allocations(
         'selected_crops': selected_crops,
         'district_slug': resolved_district,
         'district_profile': district_profile,
+        'climate_outlook': climate_outlook,
     }
 
 
@@ -350,9 +508,13 @@ def simulate_game_shocks(
     for item in baseline_plan['items']:
         crop_slug = item['crop'].slug
 
-        # 1. Yield Shock
+        # 1. Yield Shock (driven by Crop.drought_tolerance)
+        tol = getattr(item['crop'], 'drought_tolerance', None)
         if rainfall_delta_pct < 0:
-            rain_elasticity = 1.25 if crop_slug == 'maize' else (0.75 if crop_slug in ['groundnuts', 'soybeans'] else 0.4)
+            if tol in DROUGHT_ELASTICITY:
+                rain_elasticity = DROUGHT_ELASTICITY[tol]
+            else:
+                rain_elasticity = 1.25 if crop_slug == 'maize' else (0.75 if crop_slug in ['groundnuts', 'soybeans'] else 0.4)
             yield_multiplier = 1.0 + ((rainfall_delta_pct / 100.0) * rain_elasticity) - heat_penalty
         else:
             # Positive rain has diminishing returns
