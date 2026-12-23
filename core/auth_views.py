@@ -33,30 +33,92 @@ class LoginForm(forms.Form):
     )
 
 
+MALAWI_DISTRICTS = [
+    'Balaka', 'Blantyre', 'Chikwawa', 'Chiradzulu', 'Chitipa', 'Dedza',
+    'Dowa', 'Karonga', 'Kasungu', 'Likoma', 'Lilongwe', 'Machinga',
+    'Mangochi', 'Mchinji', 'Mulanje', 'Mwanza', 'Mzimba', 'Mzuzu',
+    'Neno', 'Nkhata Bay', 'Nkhotakota', 'Nsanje', 'Ntcheu', 'Ntchisi',
+    'Phalombe', 'Rumphi', 'Salima', 'Thyolo', 'Zomba',
+]
+
+
+def _get_district_choices():
+    names = set(MALAWI_DISTRICTS)
+    try:
+        names.update(District.objects.values_list('name', flat=True))
+    except Exception:
+        pass
+    ordered = sorted(n for n in names if n)
+    return [(n, n) for n in ordered]
+
+
 class RegisterForm(forms.Form):
+    full_name = forms.CharField(
+        max_length=150,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'fp-input', 'placeholder': 'e.g. Grace Banda', 'autocomplete': 'name'}),
+    )
     username = forms.CharField(
         max_length=150,
-        widget=forms.TextInput(attrs={'class': 'fp-input', 'placeholder': 'Desired username'}),
+        widget=forms.TextInput(attrs={'class': 'fp-input', 'placeholder': 'e.g. grace_banda', 'autocomplete': 'username'}),
+    )
+    phone_number = forms.CharField(
+        max_length=30,
+        required=False,
+        widget=forms.TextInput(attrs={'class': 'fp-input', 'placeholder': 'e.g. 0999 123 456', 'inputmode': 'tel', 'autocomplete': 'tel'}),
     )
     email = forms.EmailField(
-        widget=forms.EmailInput(attrs={'class': 'fp-input', 'placeholder': 'farmer@farmpulse.mw'}),
+        required=False,
+        widget=forms.EmailInput(attrs={'class': 'fp-input', 'placeholder': 'Optional (e.g. grace@farmpulse.mw)', 'autocomplete': 'email'}),
     )
     password = forms.CharField(
-        widget=forms.PasswordInput(attrs={'class': 'fp-input', 'placeholder': 'At least 10 characters'}),
+        widget=forms.PasswordInput(attrs={'class': 'fp-input', 'placeholder': 'At least 10 characters', 'autocomplete': 'new-password'}),
     )
     password_confirm = forms.CharField(
-        widget=forms.PasswordInput(attrs={'class': 'fp-input', 'placeholder': 'Repeat password'}),
+        widget=forms.PasswordInput(attrs={'class': 'fp-input', 'placeholder': 'Repeat password', 'autocomplete': 'new-password'}),
     )
     farm_name = forms.CharField(
         max_length=120,
-        initial="Chitukuko Farm",
+        required=False,
         widget=forms.TextInput(attrs={'class': 'fp-input', 'placeholder': 'e.g. Tikondane Farm'}),
     )
-    district = forms.CharField(
-        max_length=80,
-        initial="Lilongwe",
-        widget=forms.TextInput(attrs={'class': 'fp-input', 'placeholder': 'e.g. Lilongwe, Kasungu, Salima'}),
+    district = forms.ChoiceField(
+        choices=[],
+        initial='Lilongwe',
+        widget=forms.Select(attrs={'class': 'fp-input'}),
     )
+    land_size_ha = forms.DecimalField(
+        max_digits=7,
+        decimal_places=2,
+        min_value=Decimal('0.10'),
+        max_value=Decimal('5000.00'),
+        required=False,
+        initial=Decimal('1.50'),
+        widget=forms.NumberInput(attrs={'class': 'fp-input', 'step': '0.1', 'min': '0.1', 'placeholder': 'e.g. 1.5'}),
+    )
+    gender = forms.ChoiceField(
+        required=False,
+        choices=[('', 'Prefer not to say'), ('female', 'Female'), ('male', 'Male'), ('other', 'Other')],
+        widget=forms.Select(attrs={'class': 'fp-input'}),
+    )
+    age_group = forms.ChoiceField(
+        required=False,
+        choices=[('', 'Select (Optional)'), ('youth_15_29', 'Youth (15–29)'), ('adult_30_plus', 'Adult (30+)')],
+        widget=forms.Select(attrs={'class': 'fp-input'}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['district'].choices = _get_district_choices()
+
+    def clean_phone_number(self):
+        raw = (self.cleaned_data.get('phone_number') or '').strip()
+        if not raw:
+            return ''
+        digits = ''.join(ch for ch in raw if ch.isdigit())
+        if len(digits) < 9 or len(digits) > 15:
+            raise ValidationError('Please enter a valid Malawi phone number (e.g. 0999 123 456 or +265 999 123 456).')
+        return raw
 
     def clean(self):
         cleaned_data = super().clean()
@@ -214,32 +276,51 @@ def user_register(request):
         form = RegisterForm(request.POST)
         if form.is_valid():
             record_rate_hit('register', client_ip, window_seconds=600)
+            full_name = (form.cleaned_data.get('full_name') or '').strip()
+            name_parts = full_name.split(None, 1) if full_name else []
+            first_name = name_parts[0][:150] if name_parts else ''
+            last_name = name_parts[1][:150] if len(name_parts) > 1 else ''
             username = form.cleaned_data['username'].strip()
-            email = form.cleaned_data['email'].strip()
+            phone_number = (form.cleaned_data.get('phone_number') or '').strip()[:30]
+            email = (form.cleaned_data.get('email') or '').strip()
             password = form.cleaned_data['password']
-            farm_name = form.cleaned_data['farm_name'].strip()
+            farm_name = (form.cleaned_data.get('farm_name') or '').strip() or f"{first_name or username}'s Farm"
             district_name = form.cleaned_data['district'].strip()
+            land_ha = form.cleaned_data.get('land_size_ha') or Decimal('1.50')
+            cultivated_ha = min(land_ha, round(land_ha * Decimal('0.80'), 2)) or land_ha
+            gender = form.cleaned_data.get('gender') or ''
+            age_group = form.cleaned_data.get('age_group') or ''
 
             dist_obj = District.objects.filter(name__icontains=district_name).first()
 
             # 1. Create User
-            user = User.objects.create_user(username=username, email=email, password=password)
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                first_name=first_name,
+                last_name=last_name,
+            )
 
-            # 2. Create Profile
+            # 2. Create Profile (linked for USSD *384*77# & DADO alerts)
             UserProfile.objects.create(
                 user=user,
+                phone_number=phone_number,
                 preferred_district=dist_obj.name if dist_obj else district_name,
                 district=dist_obj,
+                gender=gender,
+                age_group=age_group,
+                receive_sms_alerts=bool(phone_number),
             )
 
             # 3. Create initial Farm (valid soil_type choice)
             farm = Farm.objects.create(
                 owner=user,
-                name=farm_name,
+                name=farm_name[:120],
                 district=dist_obj,
                 location_description=f"{dist_obj.name if dist_obj else district_name}, Malawi",
-                total_land_ha=Decimal('2.50'),
-                cultivated_land_ha=Decimal('2.00'),
+                total_land_ha=land_ha,
+                cultivated_land_ha=cultivated_ha,
                 irrigation_type='rainfed',
                 soil_type='loam',
             )
@@ -253,7 +334,7 @@ def user_register(request):
             # 4. Authenticate & Log in
             login(request, user)
             request.session['active_farm_id'] = farm.pk
-            messages.success(request, f"Account created! Welcome to FarmPulse, {username}.")
+            messages.success(request, f"Account created! Welcome to FarmPulse, {first_name or username}.")
             return redirect('home')
     else:
         form = RegisterForm()

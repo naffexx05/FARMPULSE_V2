@@ -354,3 +354,64 @@ class CoreAndAuthTests(TestCase):
         self.assertEqual(home_resp.context['nav_alerts_count'], 2)
         self.assertContains(home_resp, 'Expect 10 dry days')
         self.assertContains(home_resp, 'verify your planting date')
+
+    def test_phone_only_farmer_registration_no_email(self):
+        from core.models import UserProfile
+        from farms.models import Farm
+        res = self.client.post(reverse('accounts:register'), {
+            'full_name': 'Grace Banda',
+            'username': 'grace_banda',
+            'phone_number': '0999 123 456',
+            'email': '',
+            'password': 'graceStrongPassword2026',
+            'password_confirm': 'graceStrongPassword2026',
+            'farm_name': '',
+            'district': 'Mzuzu',
+            'land_size_ha': '2.50',
+            'gender': 'female',
+            'age_group': 'youth_15_29',
+        })
+        self.assertEqual(res.status_code, 302)
+        user = User.objects.get(username='grace_banda')
+        self.assertEqual(user.first_name, 'Grace')
+        self.assertEqual(user.last_name, 'Banda')
+        self.assertEqual(user.email, '')
+        profile = UserProfile.objects.get(user=user)
+        self.assertEqual(profile.phone_number, '0999 123 456')
+        self.assertTrue(profile.receive_sms_alerts)
+        self.assertEqual(profile.gender, 'female')
+        self.assertEqual(profile.age_group, 'youth_15_29')
+        farm = Farm.objects.get(owner=user)
+        self.assertEqual(farm.name, "Grace's Farm")
+        self.assertEqual(farm.total_land_ha, Decimal('2.50'))
+        self.assertIn('Mzuzu', farm.location_description)
+
+    def test_registration_rejects_invalid_phone(self):
+        res = self.client.post(reverse('accounts:register'), {
+            'username': 'bad_phone_user',
+            'phone_number': '123',
+            'email': '',
+            'password': 'validPassword2026',
+            'password_confirm': 'validPassword2026',
+            'district': 'Lilongwe',
+        })
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(User.objects.filter(username='bad_phone_user').exists())
+        self.assertContains(res, 'valid Malawi phone number')
+
+    def test_signup_links_and_dropdown_visible(self):
+        reg_url = reverse('accounts:register')
+        reg_page = self.client.get(reg_url)
+        self.assertEqual(reg_page.status_code, 200)
+        self.assertContains(reg_page, 'Mzuzu')
+        self.assertContains(reg_page, 'Lilongwe')
+        self.assertContains(reg_page, 'Salima')
+        self.assertContains(reg_page, 'farmpulse-logo-dark.png')
+
+        login_page = self.client.get(reverse('accounts:login'))
+        self.assertEqual(login_page.status_code, 200)
+        self.assertContains(login_page, reg_url)
+
+        landing_page = self.client.get(reverse('home'))
+        self.assertEqual(landing_page.status_code, 200)
+        self.assertContains(landing_page, reg_url)

@@ -1761,7 +1761,10 @@
         <a href="#farmers" class="nav-link">Farmer Stories</a>
         <a href="#mlimi" class="nav-link">Mlimi AI</a>
       </nav>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="{% url 'accounts:register' %}" class="btn-ghost text-xs hidden md:inline-flex">
+          <i data-lucide="user-plus" class="w-4 h-4" style="color:#8FCB62;stroke-width:2.5"></i> Sign Up
+        </a>
         <a href="{% url 'accounts:login' %}?role=farmer" class="btn-primary text-xs">
           <i data-lucide="log-in" class="w-4 h-4" style="stroke-width:2.5"></i> Farmer Portal
         </a>

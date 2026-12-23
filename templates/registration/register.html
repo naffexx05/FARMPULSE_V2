@@ -3,138 +3,273 @@
 <html lang="en" class="h-full">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Register Enterprise Account · FarmPulse Malawi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Create Farmer Account · FarmPulse Malawi</title>
   <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}">
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/dist/output.css' %}">
-  <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/dist/output.css' %}?v=4.2">
+  <link rel="stylesheet" href="{% static 'css/farmpulse-professional.css' %}?v=4.1">
+  <script defer src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+  <style>
+    html, body { overflow-x: clip; }
+    .reg-bg {
+      background:
+        radial-gradient(ellipse 80% 55% at 15% 0%, rgba(22, 163, 74, 0.22), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 95% 100%, rgba(79, 183, 217, 0.14), transparent 60%),
+        #041B14;
+    }
+    .reg-card {
+      background: rgba(8, 39, 29, 0.86);
+      border: 1px solid rgba(143, 203, 98, 0.2);
+      box-shadow: 0 28px 70px -20px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(18px);
+    }
+    .reg-step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(143, 203, 98, 0.25);
+      background: rgba(143, 203, 98, 0.1);
+      color: #8FCB62;
+    }
+    .reg-pw-wrap { position: relative; }
+    .reg-pw-wrap input { padding-right: 2.6rem !important; }
+    .reg-eye {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(241, 245, 236, 0.55);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .reg-eye:hover { color: #8FCB62; }
+    select.fp-input option { background: #08271D; color: #F1F5EC; }
+  </style>
 </head>
-<body class="min-h-full font-sans bg-forest-900 text-cream flex items-center justify-center p-4 py-8">
+<body class="min-h-full font-sans reg-bg text-cream flex items-center justify-center px-3 py-6 sm:p-8">
 
-  <div class="w-full max-w-lg space-y-6">
+  <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
-    <!-- Brand Header -->
-    <div class="text-center space-y-2">
-      <a href="/" class="inline-flex justify-center">
-        <img src="{% static 'images/farmpulse-logo-dark.png' %}" alt="FarmPulse Malawi" class="h-12 w-auto object-contain mx-auto">
-      </a>
-      <h1 class="text-2xl font-bold tracking-tight text-cream">Create FarmPulse Account</h1>
-      <p class="text-xs text-muted">
-        Sign up to start planning crops, tracking historical yields, and running climate scenarios.
-      </p>
-    </div>
+    <!-- Left Value Panel (Desktop) -->
+    <aside class="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 rounded-3xl border border-white/10 bg-forest-950/70">
+      <div class="space-y-6">
+        <a href="/" class="inline-flex items-center">
+          <img src="{% static 'images/farmpulse-logo-dark.png' %}" alt="FarmPulse Malawi" class="h-11 w-auto object-contain">
+        </a>
 
-    <!-- Registration Card -->
-    <div class="rounded-2xl bg-forest-800/80 border border-white/10 p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
+        <div class="space-y-2.5">
+          <span class="reg-step-pill">Free for Smallholder Farmers</span>
+          <h2 class="font-display text-3xl font-extrabold text-cream leading-tight">
+            Start planning smarter in <span class="text-leaf">60 seconds</span>.
+          </h2>
+          <p class="text-sm text-cream/70 leading-relaxed">
+            No email needed — register with your phone number and get instant weather alerts, break-even pricing, and Mlimi AI in Chichewa, Tumbuka, or English.
+          </p>
+        </div>
 
-      {% if form.non_field_errors %}
-        <div class="mb-4 p-3 rounded-xl bg-risk-high/15 border border-risk-high/30 text-rose-300 text-xs">
-          {% for error in form.non_field_errors %}
-            <p>{{ error }}</p>
+        <ul class="space-y-3 text-xs text-cream/85 pt-2">
+          <li class="flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-leaf/15 text-leaf flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="sprout" class="w-3.5 h-3.5"></i></span>
+            <span><strong class="text-cream">Smart Crop Planner</strong> — exact seed, NPK &amp; Urea bags before you spend a Kwacha.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="cloud-rain" class="w-3.5 h-3.5"></i></span>
+            <span><strong class="text-cream">10-Year Weather Station Alerts</strong> — planting windows &amp; dry-spell warnings.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i></span>
+            <span><strong class="text-cream">Market Prices &amp; *384*77# USSD</strong> — beat unfair farmgate offers.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-6 h-6 rounded-lg bg-purple-500/15 text-purple-300 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></span>
+            <span><strong class="text-cream">Mlimi AI Advisor</strong> — instant farming help in Chichewa, Tumbuka &amp; English.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="text-[11px] text-cream/45 pt-6 border-t border-white/10">
+        Your farm data stays private and can be exported anytime.
+      </div>
+    </aside>
+
+    <!-- Right Registration Form -->
+    <main class="lg:col-span-7 flex flex-col justify-center">
+      <!-- Mobile Brand Header -->
+      <div class="lg:hidden text-center mb-5 space-y-2">
+        <a href="/" class="inline-flex justify-center">
+          <img src="{% static 'images/farmpulse-logo-dark.png' %}" alt="FarmPulse Malawi" class="h-11 w-auto object-contain mx-auto">
+        </a>
+        <p class="text-xs text-cream/70">Create your free farmer account in under 1 minute.</p>
+      </div>
+
+      <div class="reg-card rounded-3xl p-5 sm:p-8 space-y-5">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h1 class="font-display text-xl sm:text-2xl font-extrabold text-cream">Create Farmer Account</h1>
+            <p class="text-xs text-muted mt-0.5">Email is optional — your phone number links USSD &amp; SMS alerts.</p>
+          </div>
+          <a href="{% url 'accounts:login' %}" class="text-xs text-leaf font-semibold hover:underline shrink-0">Sign in →</a>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="p-3 rounded-xl bg-risk-high/15 border border-risk-high/30 text-rose-300 text-xs">
+            {% for error in form.non_field_errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if messages %}
+          {% for message in messages %}
+            <div class="p-3 rounded-xl bg-risk-high/15 border border-risk-high/30 text-rose-300 text-xs">{{ message }}</div>
           {% endfor %}
-        </div>
-      {% endif %}
+        {% endif %}
 
-      <form method="post" class="space-y-4" novalidate>
-        {% csrf_token %}
+        <form method="post" class="space-y-4" novalidate>
+          {% csrf_token %}
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label for="{{ form.username.id_for_label }}" class="block text-xs font-semibold text-cream/90 uppercase tracking-wider mb-1">
-              Username
-            </label>
-            {{ form.username }}
-            {% if form.username.errors %}
-              <p class="text-xs text-rose-400 mt-1">{{ form.username.errors.0 }}</p>
-            {% endif %}
-          </div>
-
-          <div>
-            <label for="{{ form.email.id_for_label }}" class="block text-xs font-semibold text-cream/90 uppercase tracking-wider mb-1">
-              Email Address
-            </label>
-            {{ form.email }}
-            {% if form.email.errors %}
-              <p class="text-xs text-rose-400 mt-1">{{ form.email.errors.0 }}</p>
-            {% endif %}
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label for="{{ form.password.id_for_label }}" class="block text-xs font-semibold text-cream/90 uppercase tracking-wider mb-1">
-              Password
-            </label>
-            {{ form.password }}
-            {% if form.password.errors %}
-              <p class="text-xs text-rose-400 mt-1">{{ form.password.errors.0 }}</p>
-            {% endif %}
-          </div>
-
-          <div>
-            <label for="{{ form.password_confirm.id_for_label }}" class="block text-xs font-semibold text-cream/90 uppercase tracking-wider mb-1">
-              Confirm Password
-            </label>
-            {{ form.password_confirm }}
-            {% if form.password_confirm.errors %}
-              <p class="text-xs text-rose-400 mt-1">{{ form.password_confirm.errors.0 }}</p>
-            {% endif %}
-          </div>
-        </div>
-
-        <!-- Initial Farm Setup -->
-        <div class="pt-4 border-t border-white/10 space-y-3">
-          <div class="flex items-center gap-2">
-            <i data-lucide="map-pin" class="w-4 h-4 text-leaf"></i>
-            <span class="text-xs font-bold text-cream uppercase tracking-wider">Your Primary Farm Setup</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="{{ form.farm_name.id_for_label }}" class="block text-xs font-semibold text-cream/80 mb-1">
-                Farm Enterprise Name
-              </label>
-              {{ form.farm_name }}
-              {% if form.farm_name.errors %}
-                <p class="text-xs text-rose-400 mt-1">{{ form.farm_name.errors.0 }}</p>
-              {% endif %}
+          <!-- Step 1: About You -->
+          <div class="space-y-3">
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-leaf">
+              <span class="w-5 h-5 rounded-full bg-leaf/20 flex items-center justify-center text-[10px]">1</span>
+              Your Details
             </div>
 
-            <div>
-              <label for="{{ form.district.id_for_label }}" class="block text-xs font-semibold text-cream/80 mb-1">
-                Malawi District
-              </label>
-              {{ form.district }}
-              {% if form.district.errors %}
-                <p class="text-xs text-rose-400 mt-1">{{ form.district.errors.0 }}</p>
-              {% endif %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="{{ form.full_name.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Full Name</label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.full_name.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label for="{{ form.username.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Username <span class="text-leaf">*</span></label>
+                {{ form.username }}
+                {% if form.username.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.username.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="{{ form.phone_number.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Phone / WhatsApp <span class="text-[10px] text-leaf font-normal">(for USSD/SMS)</span></label>
+                {{ form.phone_number }}
+                {% if form.phone_number.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.phone_number.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label for="{{ form.email.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Email <span class="text-[10px] text-muted font-normal">(optional)</span></label>
+                {{ form.email }}
+                {% if form.email.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+              </div>
             </div>
           </div>
-        </div>
 
-        <button type="submit" class="fp-btn-primary w-full py-2.5 mt-4 justify-center font-semibold text-sm">
-          Create Account & Launch Farm
-        </button>
-      </form>
-    </div>
+          <!-- Step 2: Farm Setup -->
+          <div class="pt-4 border-t border-white/10 space-y-3">
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-leaf">
+              <span class="w-5 h-5 rounded-full bg-leaf/20 flex items-center justify-center text-[10px]">2</span>
+              Your Farm
+            </div>
 
-    <!-- Login link -->
-    <p class="text-center text-xs text-muted">
-      Already have an account?
-      <a href="{% url 'accounts:login' %}" class="text-leaf font-semibold hover:underline">
-        Sign in here
-      </a>
-    </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div class="sm:col-span-2">
+                <label for="{{ form.farm_name.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Farm Name <span class="text-[10px] text-muted font-normal">(optional)</span></label>
+                {{ form.farm_name }}
+                {% if form.farm_name.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.farm_name.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label for="{{ form.land_size_ha.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Land Size (ha)</label>
+                {{ form.land_size_ha }}
+                {% if form.land_size_ha.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.land_size_ha.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div>
+                <label for="{{ form.district.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">District <span class="text-leaf">*</span></label>
+                {{ form.district }}
+                {% if form.district.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.district.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label for="{{ form.gender.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Gender <span class="text-[10px] text-muted font-normal">(optional)</span></label>
+                {{ form.gender }}
+              </div>
+              <div>
+                <label for="{{ form.age_group.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Age Group <span class="text-[10px] text-muted font-normal">(optional)</span></label>
+                {{ form.age_group }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Password -->
+          <div class="pt-4 border-t border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-leaf">
+                <span class="w-5 h-5 rounded-full bg-leaf/20 flex items-center justify-center text-[10px]">3</span>
+                Create Password
+              </div>
+              <span class="text-[10px] text-muted">Minimum 10 characters</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="{{ form.password.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Password <span class="text-leaf">*</span></label>
+                <div class="reg-pw-wrap">
+                  {{ form.password }}
+                  <button type="button" class="reg-eye" onclick="toggleRegPw('id_password', this)" aria-label="Show password">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                {% if form.password.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.password.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label for="{{ form.password_confirm.id_for_label }}" class="block text-xs font-semibold text-cream/85 mb-1">Confirm Password <span class="text-leaf">*</span></label>
+                <div class="reg-pw-wrap">
+                  {{ form.password_confirm }}
+                  <button type="button" class="reg-eye" onclick="toggleRegPw('id_password_confirm', this)" aria-label="Show password">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                {% if form.password_confirm.errors %}<p class="text-[11px] text-rose-400 mt-1">{{ form.password_confirm.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="fp-btn-primary w-full py-3 mt-2 justify-center font-extrabold text-sm shadow-lg">
+            <i data-lucide="sprout" class="w-4 h-4"></i> Create Account &amp; Launch My Farm
+          </button>
+        </form>
+
+        <p class="text-center text-xs text-muted pt-1">
+          Already registered?
+          <a href="{% url 'accounts:login' %}" class="text-leaf font-bold hover:underline">Sign in to your farm</a>
+        </p>
+      </div>
+    </main>
 
   </div>
 
   <script>
-    lucide.createIcons();
+    function toggleRegPw(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const show = el.type === 'password';
+      el.type = show ? 'text' : 'password';
+      btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.lucide) lucide.createIcons();
+    });
   </script>
 </body>
 </html>
